@@ -11,7 +11,7 @@ let
 in
 {
   imports = [
-    inputs.simple-nixos-mailserver.nixosModule
+    inputs.simple-nixos-mailserver.nixosModules.default
   ];
 
   options.lajp.services.mailserver.enable = mkEnableOption "Enable mailserver";
@@ -38,7 +38,7 @@ in
       stateVersion = 3;
 
       # This was on by default but was changed in 25.11 without any notice which completely broke my email :|
-      enableSubmission = true;
+      listeners.submission.enable = true;
 
       # A list of all login accounts. To create the password hashes, use
       # nix-shell -p mkpasswd --run 'mkpasswd -sm bcrypt'
@@ -132,6 +132,9 @@ in
     # Replaces the old acme-nginx scheme: a vhost that serves the ACME challenge
     # so security.acme can obtain the cert for the mail fqdn.
     services.nginx.virtualHosts."mail.portfo.rs".enableACME = true;
+
+    # SNM no longer enables it; DANE and the Spamhaus RBL need a local resolver.
+    services.kresd.enable = true;
 
     services.rspamd.extraConfig = ''
       actions {

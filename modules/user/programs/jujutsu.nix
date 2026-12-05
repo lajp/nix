@@ -33,7 +33,7 @@ in
         program = "nvim";
         edit-args = [
           "-c"
-          "DiffEditor $left $right $output"
+          "HunkDiffEditor $left $right $output"
         ];
       };
       merge-tools.mergiraf = {

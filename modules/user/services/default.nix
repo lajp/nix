@@ -13,12 +13,18 @@ let
   gui = config.lajp.gui.enable;
 in
 {
-  systemd.user.services = mkIf (!xserver && gui) {
-    wl-clip-persist.Unit.After = lib.mkForce [
-      "graphical-session.target"
-      "niri.service"
-    ];
-  };
+  systemd.user.services = lib.mkMerge [
+    (mkIf (!xserver && gui) {
+      wl-clip-persist.Unit.After = lib.mkForce [
+        "graphical-session.target"
+        "niri.service"
+      ];
+    })
+    {
+      # pinentry-curses can't prompt from GUI apps or git-sync; keep them on gcr.
+      set-SSH_AUTH_SOCK.Install.WantedBy = lib.mkForce [ ];
+    }
+  ];
 
   imports = [
     ./dwm-status.nix

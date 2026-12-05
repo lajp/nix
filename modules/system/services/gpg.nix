@@ -5,8 +5,8 @@
   services.pcscd.enable = true;
 
   security.pam.services = {
-    login.u2fAuth = true;
-    sudo.u2fAuth = true;
+    login.u2f.enable = true;
+    sudo.u2f.enable = true;
   };
 
   security.pam.services.swaylock.text = "auth include login";

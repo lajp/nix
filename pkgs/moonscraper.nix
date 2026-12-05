@@ -58,7 +58,10 @@ stdenv.mkDerivation (finalAttrs: {
 
   buildInputs = [
     alsa-lib
-    gtk2 # libgtk-x11-2.0.so.0
+    # libgtk-x11-2.0.so.0; gtk2 is marked broken in 26.11.
+    (gtk2.overrideAttrs (old: {
+      meta = removeAttrs old.meta [ "problems" ];
+    }))
     gtk3
     (lib.getLib stdenv.cc.cc)
     zlib

@@ -69,7 +69,7 @@ in
         # })
         fladder
         steam
-        libreoffice-fresh
+        libreoffice-stable
         (kitsas.overrideAttrs (final: {
           patches = (final.patches or [ ]) ++ [
             # https://github.com/artoh/kitupiikki/pull/1435

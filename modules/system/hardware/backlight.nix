@@ -30,7 +30,7 @@ in
     package = mkOption {
       description = "Package used for blmgr";
       type = types.package;
-      default = inputs.blmgr.packages.${pkgs.system}.default.override { amdgpu = cfg.gpu == "amd"; };
+      default = inputs.blmgr.packages.${pkgs.stdenv.hostPlatform.system}.default.override { amdgpu = cfg.gpu == "amd"; };
     };
   };
 

@@ -26,7 +26,7 @@ in
     ./jujutsu.nix
     ./mail.nix
 
-    inputs.nix-index-database.hmModules.nix-index
+    inputs.nix-index-database.homeModules.nix-index
     inputs.agenix.homeManagerModules.default
     inputs.agenix-rekey.homeManagerModules.default
   ];

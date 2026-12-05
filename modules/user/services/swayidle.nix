@@ -20,16 +20,10 @@ in
   services.swayidle = mkIf (!xserver && gui) {
     enable = true;
     systemdTargets = [ "graphical-session.target" ];
-    events = [
-      {
-        event = "before-sleep";
-        command = "${lock}";
-      }
-      {
-        event = "lock";
-        command = "${lock}";
-      }
-    ];
+    events = {
+      before-sleep = lock;
+      lock = lock;
+    };
 
     timeouts = [
       {

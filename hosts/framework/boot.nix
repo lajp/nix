@@ -11,10 +11,7 @@
   boot.kernelModules = [ "kvm-amd" ];
   boot.kernelParams = [ ];
   boot.extraModulePackages = [ ];
-  boot.initrd.systemd = {
-    enable = true;
-    fido2.enable = true;
-  };
+  boot.initrd.systemd.fido2.enable = true;
 
   boot.binfmt.emulatedSystems = [
     "aarch64-linux"

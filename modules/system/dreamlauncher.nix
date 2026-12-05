@@ -6,7 +6,7 @@
 }:
 let
   inherit (lib) mkEnableOption mkIf;
-  cfg = config.lajp.rickroll;
+  cfg = config.lajp.dreamlauncher;
 
   kernel = config.boot.kernelPackages.kernel;
   dreamlauncher = pkgs.stdenv.mkDerivation {
@@ -30,7 +30,8 @@ let
     ];
     nativeBuildInputs = kernel.moduleBuildDependencies;
 
-    makeFlags = [
+    # Not kernelModuleMakeFlags: its CC can't link launcher_control.
+    makeFlags = lib.filter (lib.hasPrefix "cmd_sign=") kernel.commonMakeFlags ++ [
       "KERNELRELEASE=${kernel.modDirVersion}"
       "KERNEL_DIR=${kernel.dev}/lib/modules/${kernel.modDirVersion}/build"
       "INSTALL_MOD_PATH=$(out)"

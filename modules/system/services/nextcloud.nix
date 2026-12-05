@@ -28,10 +28,7 @@ in
       };
       hostName = "pilvi.lajp.fi";
       https = true;
-      config = {
-        dbtype = "sqlite";
-        adminpassFile = config.age.secrets.nextcloud.path;
-      };
+      config.dbtype = "sqlite";
       maxUploadSize = "5G";
 
       settings = {
@@ -54,7 +51,7 @@ in
     #services.prometheus.exporters.nextcloud = {
     #  enable = true;
     #  user = "root";
-    #  passwordFile = config.services.nextcloud.config.adminpassFile;
+    #  passwordFile = config.age.secrets.nextcloud.path;
     #};
   };
 }

@@ -50,7 +50,7 @@ in
       MemoryHigh = "384M";
     };
 
-    systemd.services.jellyseerr.serviceConfig = {
+    systemd.services.seerr.serviceConfig = {
       MemoryMax = "1G";
       MemoryHigh = "768M";
     };

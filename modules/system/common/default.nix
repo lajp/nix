@@ -73,7 +73,6 @@ in
     overlays = [
       (import ../../../pkgs/default.nix)
       inputs.nur.overlays.default
-      inputs.niri.overlays.niri
       inputs.nix-minecraft.overlay
     ];
     config.allowUnfree = true;
@@ -91,6 +90,8 @@ in
 
   boot.tmp.cleanOnBoot = true;
 
+  programs.fuse.enable = true;
+
   # NGINX2Root escalates from the nginx worker to root through a kernel SCTP
   # bug, reached by autoloading the module from an unprivileged socket(). No
   # host here uses kernel SCTP, so refuse to load it at all ("blacklist" only
@@ -103,9 +104,7 @@ in
   '';
 
   # journald defaults to 10% of the filesystem (up to 4G)
-  services.journald.extraConfig = mkIf server ''
-    SystemMaxUse=1G
-  '';
+  services.journald.settings.Journal.SystemMaxUse = mkIf server "1G";
 
   systemd.tmpfiles.rules = [
     "L+ /bin/bash - - - - ${pkgs.bash}/bin/bash"
@@ -123,7 +122,7 @@ in
     man-pages
     man-pages-posix
 
-    inputs.agenix.packages."${system}".default
+    inputs.agenix.packages.${pkgs.stdenv.hostPlatform.system}.default
   ];
 
   documentation.man.cache.enable = false;
@@ -139,6 +138,10 @@ in
     keyMode = "vi";
     baseIndex = 1;
     clock24 = true;
+    extraConfig = ''
+      set -g mouse off
+      set -g theme terminal
+    '';
   };
 
   environment.variables.EDITOR = "nvim";

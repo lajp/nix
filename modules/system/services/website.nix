@@ -18,7 +18,7 @@ in
     services.nginx.virtualHosts."lajp.fi" = {
       forceSSL = true;
       enableACME = true;
-      root = "${inputs.lajp-fi.packages.${pkgs.system}.default}";
+      root = "${inputs.lajp-fi.packages.${pkgs.stdenv.hostPlatform.system}.default}";
     };
   };
 }

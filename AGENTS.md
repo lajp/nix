@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-NixOS configuration flake for 7 machines (5 x86_64-linux, 2 aarch64-linux) with home-manager integration. Uses a custom module system with `lajp.*` options for both system and user configuration. Based on nixpkgs 26.05 and home-manager 26.05.
+NixOS configuration flake for 7 machines (5 x86_64-linux, 2 aarch64-linux) with home-manager integration. Uses a custom module system with `lajp.*` options for both system and user configuration. Based on nixpkgs 26.11 and home-manager 26.11.
 
 For a visual infrastructure overview with network diagrams, see [docs/INFRASTRUCTURE.md](./docs/INFRASTRUCTURE.md).
 
@@ -202,13 +202,12 @@ sleep.
 
 ## Key Flake Inputs
 
-- `nixpkgs` (26.05), `nixpkgs-unstable` -- available as `pkgs` and `pkgs-unstable`
-- `home-manager` (26.05), `stylix` (tracks `master` -- no release-26.05 branch yet) -- user env and theming
+- `nixpkgs` (26.11), `nixpkgs-unstable` -- available as `pkgs` and `pkgs-unstable`
+- `home-manager` (26.11), `stylix` (release-26.11) -- user env and theming
 - `nixos-hardware` -- hardware-specific optimizations
-- `nixvim` -- declarative neovim (nixos-26.05 branch, follows `nixpkgs`)
-- `niri` -- Wayland compositor (follows `nixpkgs`)
+- `nixvim` -- declarative neovim (nixos-26.11 branch, follows `nixpkgs`)
 - `agenix` + `agenix-rekey` -- secret management
-- `simple-nixos-mailserver` (26.05) -- mail server on ankka
+- `simple-nixos-mailserver` (26.11) -- mail server on ankka
 - `nixarr` (custom fork: lajp/nixarr, cross-seed-fix branch) -- media stack
 - `pia-nix` -- PIA WireGuard integration (`pia-wg`, used by the disabled `transmission.nix` module; the OpenVPN-based `pia`/Fuwn input was removed)
 - `nur`, `nix-index-database` -- community packages and command lookup

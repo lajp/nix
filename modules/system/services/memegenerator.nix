@@ -9,7 +9,7 @@ let
   inherit (lib) mkEnableOption mkIf;
   cfg = config.lajp.services.memegenerator;
 
-  memegenerator = inputs.memegenerator.packages.${pkgs.system}.default.overrideAttrs {
+  memegenerator = inputs.memegenerator.packages.${pkgs.stdenv.hostPlatform.system}.default.overrideAttrs {
     depsSha256 = "";
   };
 in

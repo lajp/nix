@@ -23,6 +23,7 @@ in
     stateVersion = "24.05";
 
     pointerCursor = {
+      enable = true;
       gtk.enable = true;
       package = pkgs.vanilla-dmz;
       name = "Vanilla-DMZ";
@@ -36,6 +37,7 @@ in
     userDirs = {
       enable = true;
       createDirectories = true;
+      setSessionVariables = true;
       desktop = null;
       publicShare = null;
       templates = null;

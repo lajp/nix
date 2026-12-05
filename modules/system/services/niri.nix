@@ -1,5 +1,4 @@
 {
-  inputs,
   pkgs,
   config,
   lib,
@@ -11,20 +10,18 @@ let
 in
 {
   options.lajp.services.niri.enable = mkEnableOption "Enable niri";
-  imports = [
-    inputs.niri.nixosModules.niri
-  ];
 
   config = mkIf cfg.enable {
-    programs.niri.enable = true;
-
-    # Use niri-flake's niri-unstable, which tracks niri releases ahead of nixpkgs.
-    programs.niri.package = inputs.niri.packages.${pkgs.stdenv.hostPlatform.system}.niri-unstable;
+    programs.niri = {
+      enable = true;
+      useNautilus = false;
+    };
+    security.soteria.enable = true;
 
     services.greetd =
       let
         session = {
-          command = "${pkgs.greetd.tuigreet}/bin/tuigreet --time --cmd ${config.programs.niri.package}/bin/niri-session";
+          command = "${pkgs.tuigreet}/bin/tuigreet --time --cmd ${config.programs.niri.package}/bin/niri-session";
           user = "${config.lajp.user.username}";
         };
       in
@@ -36,7 +33,16 @@ in
         };
       };
 
-    security.pam.services.greetd.enableGnomeKeyring = true;
+    security.pam.services.greetd = {
+      enableGnomeKeyring = true;
+      # 26.11 substacks login here, which would put its pam_u2f first.
+      useDefaultRules = lib.mkForce true;
+      allowNullPassword = true;
+      startSession = true;
+      rules = lib.genAttrs [ "auth" "account" "password" "session" ] (_: {
+        login.enable = false;
+      });
+    };
 
     # Use gtk portal as default, but gnome portal for ScreenCast (provides native niri picker)
     xdg.portal = {
@@ -44,7 +50,7 @@ in
         pkgs.xdg-desktop-portal-gtk
         pkgs.xdg-desktop-portal-gnome
       ];
-      config.niri = {
+      config.niri = lib.mkForce {
         default = [ "gtk" ];
         "org.freedesktop.impl.portal.Secret" = [ "gnome-keyring" ];
         "org.freedesktop.impl.portal.ScreenCast" = [ "gnome" ];
