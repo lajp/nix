@@ -84,6 +84,7 @@ in
         pdfpc
 
         moonscraper
+        moonlight-qt
       ]
       ++ lib.optionals cfg.minecraft.enable [
         (prismlauncher.override {
