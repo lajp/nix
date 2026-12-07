@@ -80,6 +80,13 @@
   };
   networking.networkmanager.plugins = [ pkgs.networkmanager-openconnect ];
 
+  services.tailscale = {
+    useRoutingFeatures = "client";
+    extraSetFlags = [
+      "--accept-routes=true"
+    ];
+  };
+
   services.hardware.bolt.enable = true;
 
   services.guix.enable = true;

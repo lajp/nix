@@ -34,6 +34,13 @@
 
   age.secrets.cloudflare-env.rekeyFile = ../../secrets/cloudflare-env.age;
 
+  services.tailscale = {
+    useRoutingFeatures = "server";
+    extraSetFlags = [
+      "--advertise-routes=10.77.30.214/32"
+    ];
+  };
+
   security.acme = {
     acceptTerms = true;
     defaults.email = "lajp@iki.fi";
