@@ -37,7 +37,7 @@ in
     localStorageDir = osConfig.age.rekey.localStorageDir + "-${username}";
     masterIdentities = [
       {
-        identity = ../../../yubikey-master.pub;
+        identity = "${../../../yubikey-master.pub}";
         pubkey = "age1yubikey1qgg672mrx7l3qgqqzvvsqwj76rlqjmktmsnl9qzaf0z7pqjlja0pz7hxkg7";
       }
     ];

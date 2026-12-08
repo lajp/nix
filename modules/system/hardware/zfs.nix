@@ -5,11 +5,31 @@
   ...
 }:
 let
-  inherit (lib) mkEnableOption mkIf;
+  inherit (lib)
+    mkEnableOption
+    mkIf
+    mkOption
+    types
+    ;
   cfg = config.lajp.hardware.zfs;
 in
 {
-  options.lajp.hardware.zfs.enable = mkEnableOption "Enable ZFS support";
+  options.lajp.hardware.zfs = {
+    enable = mkEnableOption "Enable ZFS support";
+    arcMaxBytes = mkOption {
+      type = types.int;
+      default = 2147483648; # 2 GB
+      description = "Maximum ZFS ARC size in bytes (zfs.zfs_arc_max).";
+    };
+    lowMemoryTuning = mkOption {
+      type = types.bool;
+      default = lib.elem config.networking.hostName [
+        "nas"
+        "vaasanas"
+      ];
+      description = "Apply aggressive memory-saving ZFS modprobe tunings (prefetch disable, meta limit).";
+    };
+  };
   config = mkIf cfg.enable {
     age.secrets.alerts-email.rekeyFile = ../../../secrets/alerts-email.age;
 
@@ -45,8 +65,8 @@ in
     boot = {
       supportedFilesystems = [ "zfs" ];
       zfs.forceImportRoot = false;
-      kernelParams = [ "zfs.zfs_arc_max=2147483648" ]; # 2 GB
-      extraModprobeConfig = ''
+      kernelParams = [ "zfs.zfs_arc_max=${toString cfg.arcMaxBytes}" ];
+      extraModprobeConfig = mkIf cfg.lowMemoryTuning ''
         # Disable prefetching (saves memory at cost of sequential read speed)
         options zfs zfs_prefetch_disable=1
 

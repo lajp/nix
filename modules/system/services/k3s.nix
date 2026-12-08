@@ -1,0 +1,165 @@
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
+let
+  inherit (lib)
+    mkEnableOption
+    mkIf
+    mkOption
+    types
+    ;
+  cfg = config.lajp.services.k3s;
+
+  defaultKubeletConfig = {
+    systemReserved = {
+      cpu = "250m";
+      memory = "1Gi";
+      ephemeral-storage = "2Gi";
+    };
+    kubeReserved = {
+      cpu = "250m";
+      memory = "1Gi";
+      ephemeral-storage = "2Gi";
+    };
+    evictionHard = {
+      "memory.available" = "500Mi";
+      "nodefs.available" = "10%";
+      "imagefs.available" = "15%";
+    };
+    containerLogMaxSize = "10Mi";
+    containerLogMaxFiles = 3;
+  };
+in
+{
+  options.lajp.services.k3s = {
+    enable = mkEnableOption "Enable single-node K3s Kubernetes server";
+
+    package = mkOption {
+      type = types.package;
+      default = pkgs.k3s;
+      description = "K3s package to run.";
+    };
+
+    kubevirtSupport = mkOption {
+      type = types.bool;
+      default = false;
+      description = "Enable host kernel modules, sysctls, and CLI tools for KubeVirt.";
+    };
+
+    disable = mkOption {
+      type = types.listOf types.str;
+      default = [
+        "traefik"
+        "servicelb"
+      ];
+      description = "K3s packaged components to disable.";
+    };
+
+    openFirewallOnTailscale = mkOption {
+      type = types.bool;
+      default = true;
+      description = "Allow Kubernetes API (6443/tcp) access over tailscale0.";
+    };
+
+    tlsSans = mkOption {
+      type = types.listOf types.str;
+      default = [
+        config.networking.hostName
+        "${config.networking.hostName}.tailnet.lajp.fi"
+      ];
+      description = "Additional TLS SANs for the K3s API server certificate.";
+    };
+
+    extraFlags = mkOption {
+      type = types.listOf types.str;
+      default = [ ];
+      description = "Extra flags passed to the K3s server.";
+    };
+
+    extraKubeletConfig = mkOption {
+      type = types.attrsOf types.anything;
+      default = { };
+      description = "Overrides merged into the KubeletConfiguration defaults.";
+    };
+  };
+
+  config = mkIf cfg.enable {
+    lajp.portRequests = {
+      k3s-api = 6443;
+      k3s-kubelet = 10250;
+    };
+
+    services.k3s = {
+      enable = true;
+      role = "server";
+      inherit (cfg) package disable;
+
+      gracefulNodeShutdown = {
+        enable = true;
+        shutdownGracePeriod = "45s";
+        shutdownGracePeriodCriticalPods = "15s";
+      };
+
+      extraKubeletConfig = lib.recursiveUpdate defaultKubeletConfig cfg.extraKubeletConfig;
+
+      extraFlags =
+        (map (san: "--tls-san=${san}") cfg.tlsSans)
+        ++ lib.optional cfg.kubevirtSupport "--nonroot-devices"
+        ++ cfg.extraFlags;
+    };
+
+    # Ensure ZFS pools are imported before K3s and ZFS CSI plugins start.
+    systemd.services.k3s = mkIf config.boot.zfs.enabled {
+      after = [ "zfs.target" ];
+      wants = [ "zfs.target" ];
+    };
+
+    networking.dhcpcd.denyInterfaces = [
+      "veth*"
+      "cni*"
+      "flannel*"
+      "cali*"
+      "k6t*"
+      "tap*"
+    ];
+
+    networking.firewall = {
+      trustedInterfaces = [
+        "cni0"
+        "flannel.1"
+      ];
+      interfaces."tailscale0".allowedTCPPorts = mkIf cfg.openFirewallOnTailscale [
+        config.lajp.ports.k3s-api
+      ];
+    };
+
+    boot = mkIf cfg.kubevirtSupport {
+      kernelModules = [
+        "vhost_net"
+        "vhost_vsock"
+        "tun"
+        "br_netfilter"
+        "overlay"
+      ];
+      kernel.sysctl = {
+        "net.bridge.bridge-nf-call-iptables" = lib.mkDefault 1;
+        "net.bridge.bridge-nf-call-ip6tables" = lib.mkDefault 1;
+        "net.ipv4.ip_forward" = lib.mkDefault 1;
+      };
+    };
+
+    environment.systemPackages =
+      (with pkgs; [
+        kubectl
+        kubernetes-helm
+        fluxcd
+        k9s
+      ])
+      ++ lib.optionals cfg.kubevirtSupport [
+        pkgs.kubevirt
+      ];
+  };
+}

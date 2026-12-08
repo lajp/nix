@@ -60,5 +60,6 @@
     ./open-webui.nix
     ./thelounge.nix
     ./amp-runner.nix
+    ./k3s.nix
   ];
 }

@@ -435,6 +435,33 @@
             };
           };
         };
+        kube = mkHost {
+          extraModules = with inputs.nixos-hardware.nixosModules; [
+            common-pc
+            common-pc-ssd
+            common-cpu-amd
+          ];
+
+          systemConfig = {
+            core = {
+              hostname = "kube";
+              server = true;
+            };
+
+            services.ssh.enable = true;
+            services.tailscale.enable = true;
+            services.smartd.enable = true;
+            services.prometheus = {
+              enable = true;
+              role = "kube";
+            };
+            hardware.zfs.enable = true;
+            services.k3s = {
+              enable = true;
+              kubevirtSupport = true;
+            };
+          };
+        };
       };
 
       agenix-rekey = agenix-rekey.configure {
@@ -489,6 +516,35 @@
                 ];
               in
               testPkgs.runCommand "ankka-webmail-config" { inherit valid; } ''
+                mkdir -p $out
+              '';
+            kube-config =
+              let
+                lib = nixpkgs.lib;
+                cfg = self.nixosConfigurations.kube.config;
+                check = assertion: message: if assertion then true else throw message;
+                valid = lib.all (x: x) [
+                  (check cfg.lajp.services.k3s.enable "kube k3s module is not enabled")
+                  (check cfg.services.k3s.enable "k3s service is not enabled")
+                  (check (cfg.services.k3s.role == "server") "k3s role must be server")
+                  (check (!cfg.services.k3s.clusterInit) "single-node k3s must not enable etcd clusterInit")
+                  (check cfg.lajp.services.k3s.kubevirtSupport "kubevirt host support is not enabled")
+                  (check cfg.lajp.hardware.zfs.enable "zfs module is not enabled")
+                  (check (!cfg.lajp.hardware.zfs.lowMemoryTuning) "NAS lowMemoryTuning should be disabled on kube")
+                  (check (!cfg.lajp.hardware.memory.enable) "memory/zram module should be disabled on k3s host")
+                  (check (!cfg.lajp.services.auto-upgrade.enable) "auto-upgrade should be disabled for PoC host")
+                  (check (lib.elem "zfs.target" cfg.systemd.services.k3s.after) "k3s must start after zfs.target")
+                  (check (lib.elem "cni0" cfg.networking.firewall.trustedInterfaces) "cni0 must be trusted in firewall")
+                  (check (lib.elem "flannel.1" cfg.networking.firewall.trustedInterfaces) "flannel.1 must be trusted in firewall")
+                  (check (lib.elem 6443 cfg.networking.firewall.interfaces.tailscale0.allowedTCPPorts) "k3s API port 6443 must be open on tailscale0")
+                  (check (lib.elem "kubepool" cfg.boot.zfs.extraPools) "kubepool must be in boot.zfs.extraPools")
+                  (check (cfg.lajp.ports.k3s-api == 6443) "k3s-api port request must be 6443")
+                  (check (lib.elem "kvm-amd" cfg.boot.kernelModules) "kvm-amd module must be enabled")
+                  (check (lib.elem "vhost_net" cfg.boot.kernelModules) "vhost_net module must be enabled")
+                  (check (lib.elem "--nonroot-devices" cfg.services.k3s.extraFlags) "k3s must enable --nonroot-devices for KubeVirt/CDI block PVCs")
+                ];
+              in
+              testPkgs.runCommand "kube-config" { inherit valid; } ''
                 mkdir -p $out
               '';
           };
