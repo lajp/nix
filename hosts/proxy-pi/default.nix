@@ -145,6 +145,20 @@
         forceSSL = true;
         useACMEHost = "intra.lajp.fi";
       };
+
+      "git.intra.lajp.fi" = {
+        locations."/" = {
+          proxyPass = "http://192.168.8.104:8224";
+          proxyWebsockets = true;
+          extraConfig = ''
+            client_max_body_size 512M;
+          '';
+        };
+        locations."= /metrics".return = "404";
+
+        forceSSL = true;
+        useACMEHost = "intra.lajp.fi";
+      };
     };
   };
 

@@ -179,6 +179,7 @@
             services.k9mail-link.enable = true;
             services.open-webui.enable = true;
             services.searx.enable = true;
+            services.forgejo.enable = true;
             hardware.memory = {
               enable = true;
               zramPercent = 50;

@@ -319,6 +319,17 @@ in
             password_file = config.age.secrets.screego-metrics-password.path;
           };
         }
+      ]
+      ++ lib.optionals config.services.forgejo.enable [
+        {
+          job_name = "forgejo";
+          metrics_path = "/metrics";
+          static_configs = [
+            {
+              targets = [ "127.0.0.1:${toString config.lajp.ports.forgejo}" ];
+            }
+          ];
+        }
       ];
 
       exporters = {

@@ -61,5 +61,6 @@
     ./thelounge.nix
     ./amp-runner.nix
     ./k3s.nix
+    ./forgejo.nix
   ];
 }

@@ -364,6 +364,16 @@ in
               ];
               alerts = [ { type = "email"; } ];
             }
+            {
+              name = "Forgejo";
+              group = "internal";
+              url = "https://git.intra.lajp.fi/api/healthz";
+              conditions = [
+                "[STATUS] == 200"
+                "[CERTIFICATE_EXPIRATION] > 48h"
+              ];
+              alerts = [ { type = "email"; } ];
+            }
           ];
 
           external-endpoints =

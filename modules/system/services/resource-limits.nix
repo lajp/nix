@@ -70,5 +70,12 @@ in
       MemoryMax = "256M";
       MemoryHigh = "192M";
     };
+
+    systemd.services.forgejo = mkIf config.lajp.services.forgejo.enable {
+      serviceConfig = {
+        MemoryMax = "512M";
+        MemoryHigh = "384M";
+      };
+    };
   };
 }
