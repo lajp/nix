@@ -50,7 +50,8 @@ in
       };
 
       signing = {
-        backend = "gpg";
+        # backend = "gpg";
+        backend = "none";
         behaviour = "own";
       };
 
