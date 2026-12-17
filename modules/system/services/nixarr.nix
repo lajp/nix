@@ -2,11 +2,45 @@
   inputs,
   lib,
   config,
+  pkgs,
   ...
 }:
 let
   inherit (lib) mkEnableOption mkIf;
   cfg = config.lajp.services.nixarr;
+  inherit (config) nixarr;
+  wg = config.vpnNamespaces.wg;
+  crossSeedPort = 2468;
+  crossSeedCreds = config.util-nixarr.services.cross-seed.credentialsFile;
+
+  # nixarr's own script targets localhost, which is the VPN namespace here
+  torrentDoneScript = pkgs.writeShellApplication {
+    name = "cross-seed-torrent-done";
+    runtimeInputs = with pkgs; [
+      curl
+      jq
+    ];
+    text = ''
+      jq -r '"X-Api-Key: " + .apiKey' ${crossSeedCreds} |
+        curl -fsS --max-time 30 -H @- --data-urlencode "infoHash=$TR_TORRENT_HASH" \
+          http://${wg.bridgeAddress}:${toString crossSeedPort}/api/webhook
+    '';
+  };
+
+  # cross-seed otherwise generates its own key and rejects Prowlarr's
+  setCrossSeedApiKey = pkgs.writeShellApplication {
+    name = "set-cross-seed-api-key";
+    runtimeInputs = with pkgs; [
+      jq
+      yq
+    ];
+    text = ''
+      key=$(xq -r .Config.ApiKey ${nixarr.prowlarr.stateDir}/config.xml)
+      json=$(KEY=$key jq '.apiKey = env.KEY' ${crossSeedCreds})
+      printf '%s\n' "$json" > ${crossSeedCreds}
+      chown ${config.services.transmission.user} ${crossSeedCreds}
+    '';
+  };
 in
 {
   imports = [
@@ -70,6 +104,7 @@ in
           };
           disableDhtPex = true;
         };
+        extraSettings.script-torrent-done-filename = lib.getExe torrentDoneScript;
       };
 
       bazarr.enable = true;
@@ -87,6 +122,14 @@ in
       sonarr.enable = true;
       lidarr.enable = true;
     };
+
+    # Let transmission's done script reach cross-seed on the host
+    vpnNamespaces.wg.allowedEgress = [ wg.bridgeAddress ];
+    networking.firewall.interfaces.wg-br.allowedTCPPorts = [ crossSeedPort ];
+    # Between nixarr writing the credentials and merging them into config.json
+    systemd.services.cross-seed.serviceConfig.ExecStartPre = lib.mkOrder 750 [
+      "+${lib.getExe setCrossSeedApiKey}"
+    ];
 
     hardware.graphics.enable = true;
 
