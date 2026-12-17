@@ -13,6 +13,20 @@ let
   crossSeedPort = 2468;
   crossSeedCreds = config.util-nixarr.services.cross-seed.credentialsFile;
 
+  # Everything with state on naspool
+  statefulServices = [
+    "bazarr"
+    "cross-seed"
+    "jellyfin"
+    "lidarr"
+    "prowlarr"
+    "radarr"
+    "seerr"
+    "sonarr"
+    "transmission"
+    "transmission-setup"
+  ];
+
   # nixarr's own script targets localhost, which is the VPN namespace here
   torrentDoneScript = pkgs.writeShellApplication {
     name = "cross-seed-torrent-done";
@@ -126,9 +140,36 @@ in
     # Let transmission's done script reach cross-seed on the host
     vpnNamespaces.wg.allowedEgress = [ wg.bridgeAddress ];
     networking.firewall.interfaces.wg-br.allowedTCPPorts = [ crossSeedPort ];
-    # Between nixarr writing the credentials and merging them into config.json
-    systemd.services.cross-seed.serviceConfig.ExecStartPre = lib.mkOrder 750 [
-      "+${lib.getExe setCrossSeedApiKey}"
+
+    systemd.services = lib.mkMerge [
+      (lib.genAttrs statefulServices (_: {
+        requires = [ "wait-for-naspool.service" ];
+        after = [ "wait-for-naspool.service" ];
+      }))
+      {
+        # naspool is unlocked by hand after boot; starting earlier creates fresh
+        # state (and API keys) on / that the mount then hides
+        wait-for-naspool = {
+          description = "Wait for naspool to be unlocked and mounted";
+          path = [ pkgs.util-linux ];
+          serviceConfig = {
+            Type = "oneshot";
+            RemainAfterExit = true;
+            TimeoutStartSec = "infinity";
+          };
+          script = ''
+            until [ "$(findmnt -no SOURCE -T ${nixarr.stateDir} 2>/dev/null)" = naspool/critical/state ] &&
+              [ "$(findmnt -no FSTYPE -T ${nixarr.mediaDir} 2>/dev/null)" = zfs ]; do
+              sleep 5
+            done
+          '';
+        };
+
+        # Between nixarr writing the credentials and merging them into config.json
+        cross-seed.serviceConfig.ExecStartPre = lib.mkOrder 750 [
+          "+${lib.getExe setCrossSeedApiKey}"
+        ];
+      }
     ];
 
     hardware.graphics.enable = true;
