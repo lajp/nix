@@ -1,14 +1,15 @@
 {
-  "rev": "3ff3af9d518b1affe66ce20a58b4846ff242ea33",
+  "rev": "86b81f52257748bf3aa465628b61be44a50803d9",
   "hosts": {
-    "ankka": "/nix/store/cagjccjx6pdnx1fdim4d7qmrk2dzwvl1-nixos-system-ankka-26.11.20261203.dd3cfca",
-    "framework": "/nix/store/xwz6p48z9klwav2ny1x9izy7qdr1vwvw-nixos-system-framework-26.11.20261203.dd3cfca",
-    "minecraft": "/nix/store/shkfq50jvl3xa81z36bx0xxj262b3yd2-nixos-system-minecraft-26.11.20261203.dd3cfca",
-    "nas": "/nix/store/84mbi3vfjiwx9fbb5ziilipx7fp1aan4-nixos-system-nas-26.11.20261203.dd3cfca",
-    "proxy-pi": "/nix/store/whl5c4cgx4x6h0jpsmmjvcb7k68sxg9n-nixos-system-proxy-pi-26.11.20261203.dd3cfca",
-    "vaasanas": "/nix/store/zw8fcgj35pcngq0n10f7kl34a4i677dg-nixos-system-vaasanas-26.11.20261203.dd3cfca"
+    "ankka": "/nix/store/g9ji6d9z7fy5skxi37922nxn4rad6v5n-nixos-system-ankka-26.11.20261217.d33083e",
+    "framework": "/nix/store/3bf7v91fc8wnl4k5hz3c44aa6zkd781x-nixos-system-framework-26.11.20261217.d33083e",
+    "minecraft": "/nix/store/v4b3adzmaaz33k137c1r6lbnjlh6l86d-nixos-system-minecraft-26.11.20261217.d33083e",
+    "nas": "/nix/store/r6453r079qhdjdfli7jg4fzgmzyanj64-nixos-system-nas-26.11.20261217.d33083e",
+    "proxy-pi": "/nix/store/1ylbq2p6h72y1mcbdp2lwr875sfixl83-nixos-system-proxy-pi-26.11.20261217.d33083e",
+    "vaasanas": "/nix/store/ipcbjscbmyr5lchlg4l2ra2dsvmdn7rh-nixos-system-vaasanas-26.11.20261217.d33083e"
   },
   "revs": [
+    "86b81f52257748bf3aa465628b61be44a50803d9",
     "3ff3af9d518b1affe66ce20a58b4846ff242ea33",
     "0918105c6fe9d54612e97599dbcb3b8fd3c5dc2e",
     "2095d6259e92814a202327bfbf74d0ef385c886d",
