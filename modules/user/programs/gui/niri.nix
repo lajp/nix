@@ -110,6 +110,9 @@ in
       enable = true;
       settings.main.list-executables-in-path = true;
     };
+
+    home.packages = [ pkgs.wdisplays ];
+
     wayland.windowManager.niri = {
       enable = true;
       # The NixOS module installs niri's units and configures the portals.
