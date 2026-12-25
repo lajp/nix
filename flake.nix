@@ -393,6 +393,28 @@
             };
           };
         };
+
+        # Valheim like `minecraft`, but a KubeVirt VM on `kube`. No dyndns:
+        # mc.portfo.rs belongs to the live server.
+        minecraft-kube = mkHost {
+          systemConfig = {
+            core = {
+              hostname = "minecraft-kube";
+              server = true;
+            };
+
+            services.ssh.enable = true;
+            services.tailscale.enable = true;
+            services.valheim = {
+              enable = true;
+              serverName = "Vaasa-kube";
+            };
+            services.prometheus = {
+              enable = true;
+              role = "minecraft";
+            };
+          };
+        };
         ankka = mkHost {
           system = "aarch64-linux";
 

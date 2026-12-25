@@ -99,7 +99,8 @@ in
 
       gracefulNodeShutdown = {
         enable = true;
-        shutdownGracePeriod = "45s";
+        # Game servers save their world on shutdown.
+        shutdownGracePeriod = "195s";
         shutdownGracePeriodCriticalPods = "15s";
       };
 
@@ -195,6 +196,9 @@ in
         "net.ipv4.ip_forward" = lib.mkDefault 1;
       };
     };
+
+    # logind has to allow the kubelet that long.
+    services.logind.settings.Login.InhibitDelayMaxSec = 195;
 
     environment.variables.KUBECONFIG = "/etc/rancher/k3s/k3s.yaml";
     # kubectl comes with k3s.
