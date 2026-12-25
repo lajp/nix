@@ -67,7 +67,9 @@ in
         #       --set QTWEBENGINE_FORCE_USE_GBM 0
         #   '';
         # })
-        fladder
+        # NOTE: go back to stable fladder is built with 3.50.3 there
+        # https://github.com/flutter/flutter/issues/196476
+        pkgs-unstable.fladder
         steam
         libreoffice-stable
         (kitsas.overrideAttrs (final: {
