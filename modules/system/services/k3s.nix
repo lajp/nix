@@ -145,6 +145,38 @@ in
       '';
     };
 
+    # Read by Gatus through the node exporter and the central Prometheus.
+    services.prometheus.exporters.node.extraFlags = mkIf cfg.kubevirtSupport [
+      "--collector.textfile.directory=/run/kube-health"
+    ];
+    systemd.services.kube-health = mkIf cfg.kubevirtSupport {
+      description = "Export Kubernetes health counts";
+      startAt = "*:0/5";
+      after = [ "k3s.service" ];
+      path = [
+        cfg.package
+        pkgs.jq
+      ];
+      serviceConfig = {
+        Type = "oneshot";
+        RuntimeDirectory = "kube-health";
+        RuntimeDirectoryPreserve = true;
+      };
+      script = ''
+        set -o pipefail
+        count() {
+          k3s kubectl get "$1" -A -o json | jq "[.items[] | select(any(.status.conditions[]?; $2))] | length"
+        }
+        paused=$(count vmi '.type == "Paused" and .status == "True"')
+        unschedulable=$(count pod '.type == "PodScheduled" and .status == "False" and now - (.lastTransitionTime | fromdate) > 900')
+        cat > /run/kube-health/kube.prom.tmp <<EOF
+        kube_health_paused_vms $paused
+        kube_health_unschedulable_pods $unschedulable
+        EOF
+        mv /run/kube-health/kube.prom.tmp /run/kube-health/kube.prom
+      '';
+    };
+
     boot = mkIf cfg.kubevirtSupport {
       kernelModules = [
         "vhost_net"

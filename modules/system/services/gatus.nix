@@ -21,6 +21,19 @@ let
       ];
     }
     // lib.optionalAttrs (heartbeat != null) { heartbeat.interval = heartbeat; };
+
+  # Fails while the PromQL query returns anything.
+  prometheusCheck = name: query: {
+    inherit name;
+    group = "kube";
+    url = "http://127.0.0.1:${toString config.lajp.ports.prometheus}/api/v1/query?query=${lib.escapeURL query}";
+    interval = "5m";
+    conditions = [
+      "[STATUS] == 200"
+      "len([BODY].data.result) == 0"
+    ];
+    alerts = [ { type = "email"; } ];
+  };
 in
 {
   options.lajp.services.gatus.enable = mkEnableOption "Enable gatus";
@@ -352,6 +365,12 @@ in
               ];
               alerts = [ { type = "email"; } ];
             }
+          ]
+          ++ [
+            (prometheusCheck "pool space" ''zfs_pool_free_bytes{host="kube"} / zfs_pool_size_bytes{host="kube"} < 0.15'')
+            (prometheusCheck "paused VMs" ''kube_health_paused_vms{host="kube"} > 0'')
+            (prometheusCheck "unschedulable pods" ''kube_health_unschedulable_pods{host="kube"} > 0'')
+            (prometheusCheck "health data" ''absent(node_textfile_mtime_seconds{host="kube"}) or time() - node_textfile_mtime_seconds{host="kube"} > 900'')
           ]
           ++ [
             {
