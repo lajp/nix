@@ -107,6 +107,10 @@ in
 
       extraFlags =
         (map (san: "--tls-san=${san}") cfg.tlsSans)
+        ++ [
+          "--write-kubeconfig-group=wheel"
+          "--write-kubeconfig-mode=0640"
+        ]
         ++ lib.optional cfg.kubevirtSupport "--nonroot-devices"
         ++ cfg.extraFlags;
     };
@@ -192,9 +196,10 @@ in
       };
     };
 
+    environment.variables.KUBECONFIG = "/etc/rancher/k3s/k3s.yaml";
+    # kubectl comes with k3s.
     environment.systemPackages =
       (with pkgs; [
-        kubectl
         kubernetes-helm
         fluxcd
         k9s
