@@ -35,6 +35,13 @@ let
       -password "$(< "$CREDENTIALS_DIRECTORY/password")" \
       ${lib.optionalString cfg.crossplay "-crossplay"}
   '';
+
+  # Only SIGINT makes the server save. It must reach just the server: KillSignal also
+  # hits the steam-run wrapper, which kills the server before it has saved.
+  stopScript = pkgs.writeShellScript "valheim-stop" ''
+    ${pkgs.procps}/bin/pkill -INT -x -u valheim valheim_server. || exit 0
+    ${pkgs.coreutils}/bin/tail --pid="$MAINPID" -f /dev/null
+  '';
 in
 {
   options.lajp.services.valheim = {
@@ -112,8 +119,7 @@ in
         # The server binary is a generic-Linux Unity build, so it needs an FHS env.
         ExecStart = "${pkgs.steam-run}/bin/steam-run ${startScript}";
 
-        # The server only saves the world when interrupted with SIGINT.
-        KillSignal = "SIGINT";
+        ExecStop = stopScript;
         # The first start downloads ~1 GB through steamcmd.
         TimeoutStartSec = "15min";
         TimeoutStopSec = "2min";
