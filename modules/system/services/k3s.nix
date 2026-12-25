@@ -134,6 +134,15 @@ in
       interfaces."tailscale0".allowedTCPPorts = mkIf cfg.openFirewallOnTailscale [
         config.lajp.ports.k3s-api
       ];
+      # NetworkPolicy only covers IPv4 here; pods could bypass it over IPv6 link-local.
+      extraCommands = ''
+        ip6tables -w -I nixos-fw 1 -i cni0 -j DROP
+        ip6tables -w -D FORWARD -i cni0 -j DROP 2>/dev/null || true
+        ip6tables -w -I FORWARD 1 -i cni0 -j DROP
+      '';
+      extraStopCommands = ''
+        ip6tables -w -D FORWARD -i cni0 -j DROP 2>/dev/null || true
+      '';
     };
 
     boot = mkIf cfg.kubevirtSupport {
