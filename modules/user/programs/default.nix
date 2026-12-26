@@ -77,8 +77,7 @@ in
 
     fastfetch
 
-    # https://github.com/NixOS/nixpkgs/issues/420134
-    pkgs-unstable.devenv
+    pkgs.devenv
     pkgs-unstable.meow
 
     teamtype
