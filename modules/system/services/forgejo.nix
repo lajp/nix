@@ -46,7 +46,16 @@ in
         };
         service = {
           DISABLE_REGISTRATION = true;
+          ENABLE_NOTIFY_MAIL = true;
           REQUIRE_SIGNIN_VIEW = true;
+        };
+        mailer = {
+          ENABLED = true;
+          PROTOCOL = "smtp+starttls";
+          SMTP_ADDR = "mail.portfo.rs";
+          SMTP_PORT = 587;
+          USER = "alerts@lajp.fi";
+          FROM = "lajp | git <alerts@lajp.fi>";
         };
         session = {
           COOKIE_SECURE = true;
@@ -63,7 +72,11 @@ in
           GLOBAL_SCOPE_ONLY = false;
         };
       };
+
+      secrets.mailer.PASSWD = config.age.secrets.alerts-email.path;
     };
+
+    age.secrets.alerts-email.rekeyFile = ../../../secrets/alerts-email.age;
 
     # The name points at private addresses, so only a DNS challenge works.
     age.secrets.cloudflare-env.rekeyFile = ../../../secrets/cloudflare-env.age;
