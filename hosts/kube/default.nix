@@ -60,5 +60,13 @@
   # KubeVirt 1.9 supports at most Kubernetes 1.36.
   lajp.services.k3s.package = pkgs.k3s_1_36;
 
+  # VM owners log in with their Forgejo account, as the user `forgejo:<name>`.
+  lajp.services.k3s.extraFlags = [
+    "--kube-apiserver-arg=oidc-issuer-url=https://git.vaasa.lajp.fi"
+    "--kube-apiserver-arg=oidc-client-id=304a7425-2fe7-40bc-9b2e-f3af04ef59e5"
+    "--kube-apiserver-arg=oidc-username-claim=preferred_username"
+    "--kube-apiserver-arg=oidc-username-prefix=forgejo:"
+  ];
+
   users.users.petri.isNormalUser = true;
 }
