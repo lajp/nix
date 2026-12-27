@@ -48,6 +48,8 @@
       "1.1.1.1"
       "9.9.9.9"
     ];
+    # VM owners are not in the tailnet.
+    firewall.allowedTCPPorts = [ config.lajp.ports.k3s-api ];
   };
 
   services.tailscale.extraSetFlags = [ "--accept-dns=false" ];
