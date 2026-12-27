@@ -1,30 +1,49 @@
 {
+  config,
   inputs,
   lib,
+  modulesPath,
   pkgs,
   ...
 }:
 {
   imports = [
     inputs.disko.nixosModules.disko
+    (modulesPath + "/installer/scan/not-detected.nix")
     ./disko.nix
-    ./hardware-configuration.nix
   ];
 
   system.stateVersion = "26.11";
 
+  age.rekey.hostPubkey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIMjTDwuaCunLUv8GIpPXwrm6aj80pY9GhJ9PU9JEbbUN";
+
   boot = {
-    loader = {
-      systemd-boot.enable = true;
-      efi.canTouchEfiVariables = true;
+    initrd.availableKernelModules = [
+      "usb_storage"
+      "uas"
+    ];
+    kernelModules = [ "kvm-intel" ];
+    # UAS is unreliable on the RTL9210 USB adapter.
+    kernelParams = [ "usb-storage.quirks=0bda:9210:u" ];
+    swraid = {
+      enable = true;
+      mdadmConf = "MAILADDR ${toString config.services.zfs.zed.settings.ZED_EMAIL_ADDR}";
     };
-    zfs.extraPools = [ "kubepool" ];
+    loader.grub = {
+      enable = true;
+      efiSupport = true;
+      efiInstallAsRemovable = true;
+      # Would build GRUB from source.
+      zfsSupport = lib.mkForce false;
+      device = "nodev";
+    };
+    zfs.extraPools = [ "vaasapool" ];
   };
 
   networking = {
     useDHCP = lib.mkDefault true;
-    hostId = "b84c7e12";
-    # Avoid coupling host/K3s DNS exclusively to Tailnet DNS
+    # Same as vaasanas, or vaasapool is not imported.
+    hostId = "57b42383";
     nameservers = [
       "1.1.1.1"
       "9.9.9.9"
@@ -33,8 +52,8 @@
 
   services.tailscale.extraSetFlags = [ "--accept-dns=false" ];
 
-  # KubeVirt is not from nixpkgs and 1.9 supports at most Kubernetes 1.36.
+  # KubeVirt 1.9 supports at most Kubernetes 1.36.
   lajp.services.k3s.package = pkgs.k3s_1_36;
 
-  age.rekey.hostPubkey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAK2bkSoAFZdqlHJaGI6022a/xypEMiwpcDrMK0lqu/P";
+  users.users.petri.isNormalUser = true;
 }

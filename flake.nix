@@ -179,7 +179,6 @@
             services.k9mail-link.enable = true;
             services.open-webui.enable = true;
             services.searx.enable = true;
-            services.forgejo.enable = true;
             hardware.memory = {
               enable = true;
               zramPercent = 50;
@@ -394,8 +393,6 @@
           };
         };
 
-        # Valheim like `minecraft`, but a KubeVirt VM on `kube`. No dyndns:
-        # mc.portfo.rs belongs to the live server.
         minecraft-kube = mkHost {
           systemConfig = {
             core = {
@@ -458,11 +455,38 @@
             };
           };
         };
-        kube = mkHost {
+        kube-test = mkHost {
           extraModules = with inputs.nixos-hardware.nixosModules; [
             common-pc
             common-pc-ssd
             common-cpu-amd
+          ];
+
+          systemConfig = {
+            core = {
+              hostname = "kube-test";
+              server = true;
+            };
+
+            services.ssh.enable = true;
+            services.tailscale.enable = true;
+            services.smartd.enable = true;
+            services.prometheus = {
+              enable = true;
+              role = "kube";
+            };
+            hardware.zfs.enable = true;
+            services.k3s = {
+              enable = true;
+              kubevirtSupport = true;
+            };
+          };
+        };
+        kube = mkHost {
+          extraModules = with inputs.nixos-hardware.nixosModules; [
+            common-pc
+            common-pc-ssd
+            common-cpu-intel
           ];
 
           systemConfig = {
@@ -474,9 +498,18 @@
             services.ssh.enable = true;
             services.tailscale.enable = true;
             services.smartd.enable = true;
+            services.samba = {
+              enable = true;
+              users = [
+                "lajp"
+                "petri"
+              ];
+            };
+            services.forgejo.enable = true;
             services.prometheus = {
               enable = true;
               role = "kube";
+              location = "vaasa";
             };
             hardware.zfs.enable = true;
             services.k3s = {
@@ -560,9 +593,9 @@
                   (check (lib.elem "cni0" cfg.networking.firewall.trustedInterfaces) "cni0 must be trusted in firewall")
                   (check (lib.elem "flannel.1" cfg.networking.firewall.trustedInterfaces) "flannel.1 must be trusted in firewall")
                   (check (lib.elem 6443 cfg.networking.firewall.interfaces.tailscale0.allowedTCPPorts) "k3s API port 6443 must be open on tailscale0")
-                  (check (lib.elem "kubepool" cfg.boot.zfs.extraPools) "kubepool must be in boot.zfs.extraPools")
+                  (check (lib.elem "vaasapool" cfg.boot.zfs.extraPools) "vaasapool must be in boot.zfs.extraPools")
                   (check (cfg.lajp.ports.k3s-api == 6443) "k3s-api port request must be 6443")
-                  (check (lib.elem "kvm-amd" cfg.boot.kernelModules) "kvm-amd module must be enabled")
+                  (check (lib.elem "kvm-intel" cfg.boot.kernelModules) "kvm-intel module must be enabled")
                   (check (lib.elem "vhost_net" cfg.boot.kernelModules) "vhost_net module must be enabled")
                   (check (lib.elem "--nonroot-devices" cfg.services.k3s.extraFlags) "k3s must enable --nonroot-devices for KubeVirt/CDI block PVCs")
                 ];

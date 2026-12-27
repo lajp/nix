@@ -116,7 +116,6 @@ in
         ++ cfg.extraFlags;
     };
 
-    # Ensure ZFS pools are imported before K3s and ZFS CSI plugins start.
     systemd.services.k3s = mkIf config.boot.zfs.enabled {
       after = [ "zfs.target" ];
       wants = [ "zfs.target" ];
@@ -150,7 +149,6 @@ in
       '';
     };
 
-    # Read by Gatus through the node exporter and the central Prometheus.
     services.prometheus.exporters.node.extraFlags = mkIf cfg.kubevirtSupport [
       "--collector.textfile.directory=/run/kube-health"
     ];
@@ -197,11 +195,9 @@ in
       };
     };
 
-    # logind has to allow the kubelet that long.
     services.logind.settings.Login.InhibitDelayMaxSec = 195;
 
     environment.variables.KUBECONFIG = "/etc/rancher/k3s/k3s.yaml";
-    # kubectl comes with k3s.
     environment.systemPackages =
       (with pkgs; [
         kubernetes-helm

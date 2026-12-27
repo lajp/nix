@@ -18,8 +18,7 @@ in
   # Would replace the hostname and host keys.
   services.cloud-init.enable = lib.mkForce false;
 
-  # The key comes from a Kubernetes Secret, attached as a disk. Baked into the
-  # image, it would be readable in the Nix store. Needed early to decrypt secrets.
+  # The key comes from a Kubernetes Secret, attached as a disk.
   boot.initrd.availableKernelModules = [ "iso9660" ];
   fileSystems.${hostKeyDir} = {
     device = "/dev/disk/by-label/host-key";
@@ -41,7 +40,7 @@ in
     }
   ];
 
-  # Same as upstream, but compressed, because it gets uploaded.
+  # Same as upstream, but compressed.
   system.build.kubevirtImage = lib.mkForce (
     import (modulesPath + "/../lib/make-disk-image.nix") {
       inherit config lib pkgs;

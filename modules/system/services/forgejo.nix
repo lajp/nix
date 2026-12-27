@@ -7,13 +7,14 @@ let
   inherit (lib) mkEnableOption mkIf;
   cfg = config.lajp.services.forgejo;
   port = config.lajp.ports.forgejo;
+  domain = "git.vaasa.lajp.fi";
 in
 {
   options.lajp.services.forgejo.enable = mkEnableOption "Enable Forgejo Git forge";
 
   config = mkIf cfg.enable {
-    # NOTE: hard coded since the proxy is on proxy-pi
-    lajp.portRequests.forgejo = 8224;
+    lajp.portRequests.forgejo = true;
+    lajp.services.nginx.enable = true;
 
     users.users.git = {
       home = config.services.forgejo.stateDir;
@@ -36,12 +37,10 @@ in
           APP_NAME = "lajp | git";
         };
         server = {
-          DOMAIN = "git.intra.lajp.fi";
-          ROOT_URL = "https://git.intra.lajp.fi/";
-          HTTP_ADDR = "0.0.0.0";
+          DOMAIN = domain;
+          ROOT_URL = "https://${domain}/";
+          HTTP_ADDR = "127.0.0.1";
           HTTP_PORT = port;
-          # *.intra.lajp.fi points at proxy-pi (HTTP only); SSH connects directly to nas.
-          SSH_DOMAIN = "nas.tailnet.lajp.fi";
           SSH_PORT = config.lajp.ports.ssh;
           START_SSH_SERVER = false;
         };
@@ -61,7 +60,26 @@ in
       };
     };
 
-    networking.firewall.allowedTCPPorts = [ port ];
+    # The name points at private addresses, so only a DNS challenge works.
+    age.secrets.cloudflare-env.rekeyFile = ../../../secrets/cloudflare-env.age;
+    security.acme.certs.${domain} = {
+      dnsProvider = "cloudflare";
+      environmentFile = config.age.secrets.cloudflare-env.path;
+    };
+
+    services.nginx.virtualHosts.${domain} = {
+      forceSSL = true;
+      enableACME = true;
+      acmeRoot = null;
+      locations."/" = {
+        proxyPass = "http://127.0.0.1:${toString port}";
+        proxyWebsockets = true;
+        extraConfig = ''
+          client_max_body_size 512M;
+        '';
+      };
+      locations."= /metrics".return = "404";
+    };
 
     environment.systemPackages = [ config.services.forgejo.package ];
   };

@@ -1,8 +1,10 @@
+# Never list vaasapool here, disko would format it.
+{ lib, ... }:
 {
   disko.devices = {
     disk.main = {
       type = "disk";
-      device = "/dev/disk/by-id/ata-KINGSTON_SKC600256G_50026B7785B819A7";
+      device = lib.mkDefault "/dev/disk/by-id/ata-MTFDDAV256TBN-1AR1ZABHA_UGXVP01ZRB8PDO";
       content = {
         type = "gpt";
         partitions = {
@@ -17,50 +19,25 @@
             };
           };
           root = {
-            size = "64G";
+            size = lib.mkDefault "100G";
             content = {
-              type = "filesystem";
-              format = "ext4";
-              mountpoint = "/";
-              mountOptions = [ "noatime" ];
-            };
-          };
-          zfs = {
-            size = "100%";
-            content = {
-              type = "zfs";
-              pool = "kubepool";
+              type = "mdraid";
+              name = "root";
             };
           };
         };
       };
     };
-
-    zpool.kubepool = {
-      type = "zpool";
-      options = {
-        ashift = "12";
-        autotrim = "on";
-        cachefile = "none";
-      };
-      rootFsOptions = {
-        compression = "lz4";
-        acltype = "posixacl";
-        xattr = "sa";
-        atime = "off";
-        mountpoint = "none";
-        "com.sun:auto-snapshot" = "false";
-      };
-      datasets = {
-        # Dedicated parent dataset for OpenEBS ZFS LocalPV so quotas and
-        # coexistence with future native NAS datasets can be tested cleanly.
-        k8s = {
-          type = "zfs_fs";
-          options = {
-            mountpoint = "none";
-            "com.sun:auto-snapshot" = "false";
-          };
-        };
+    # A mirror of one, so that a second drive can be added later.
+    mdadm.root = {
+      type = "mdadm";
+      level = 1;
+      extraArgs = [ "--bitmap=internal" ];
+      content = {
+        type = "filesystem";
+        format = "ext4";
+        mountpoint = "/";
+        mountOptions = [ "noatime" ];
       };
     };
   };
