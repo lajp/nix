@@ -55,7 +55,12 @@ in
           ENABLED = true;
         };
         actions = {
-          ENABLED = false;
+          ENABLED = true;
+        };
+        # CI pods that get no job leave their single-use runner behind.
+        "cron.cleanup_offline_runners" = {
+          ENABLED = true;
+          GLOBAL_SCOPE_ONLY = false;
         };
       };
     };
