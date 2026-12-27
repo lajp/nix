@@ -33,7 +33,7 @@ jobs:
             runs-on: ubuntu-24.04
           - host: nas
             runs-on: ubuntu-24.04
-          - host: vaasanas
+          - host: kube
             runs-on: ubuntu-24.04
           - host: minecraft
             runs-on: ubuntu-24.04

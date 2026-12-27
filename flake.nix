@@ -228,10 +228,6 @@
               role = "nas";
               location = "vaasa";
             };
-            services.auto-upgrade = {
-              enable = true;
-              onKernelChange = "reboot";
-            };
           };
         };
         #nixos-dev = mkHost {
@@ -511,6 +507,8 @@
               role = "kube";
               location = "vaasa";
             };
+            # New kernels wait for a manual reboot, which restarts every VM.
+            services.auto-upgrade.enable = true;
             hardware.zfs.enable = true;
             services.k3s = {
               enable = true;
@@ -588,7 +586,7 @@
                   (check cfg.lajp.hardware.zfs.enable "zfs module is not enabled")
                   (check (!cfg.lajp.hardware.zfs.lowMemoryTuning) "NAS lowMemoryTuning should be disabled on kube")
                   (check (!cfg.lajp.hardware.memory.enable) "memory/zram module should be disabled on k3s host")
-                  (check (!cfg.lajp.services.auto-upgrade.enable) "auto-upgrade should be disabled for PoC host")
+                  (check cfg.lajp.services.auto-upgrade.enable "auto-upgrade is not enabled")
                   (check (lib.elem "zfs.target" cfg.systemd.services.k3s.after) "k3s must start after zfs.target")
                   (check (lib.elem "cni0" cfg.networking.firewall.trustedInterfaces) "cni0 must be trusted in firewall")
                   (check (lib.elem "flannel.1" cfg.networking.firewall.trustedInterfaces) "flannel.1 must be trusted in firewall")

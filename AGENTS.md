@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-NixOS configuration flake for 7 machines (5 x86_64-linux, 2 aarch64-linux) with home-manager integration. Uses a custom module system with `lajp.*` options for both system and user configuration. Based on nixpkgs 26.11 and home-manager 26.11.
+NixOS configuration flake for 8 machines (6 x86_64-linux, 2 aarch64-linux) with home-manager integration. Uses a custom module system with `lajp.*` options for both system and user configuration. Based on nixpkgs 26.11 and home-manager 26.11.
 
 For a visual infrastructure overview with network diagrams, see [docs/INFRASTRUCTURE.md](./docs/INFRASTRUCTURE.md).
 
@@ -25,14 +25,15 @@ agenix-rekey
 nix develop
 ```
 
-Available hosts: `nas`, `vaasanas`, `t480`, `framework`, `proxy-pi`, `ankka`, `minecraft`
+Available hosts: `nas`, `vaasanas`, `t480`, `framework`, `proxy-pi`, `ankka`, `minecraft`, `kube`
 
 ## Hosts
 
 | Host | Arch | Type | Key Role |
 |------|------|------|----------|
 | `nas` | x86_64 | server | Media/storage: Jellyfin, nixarr, Nextcloud, Syncthing, Samba, Attic cache, ZFS, NVIDIA GPU, UPS |
-| `vaasanas` | x86_64 | server | Secondary: NFS server, Samba, ZFS, DynDNS (mc.portfo.rs) |
+| `kube` | x86_64 | server | Vaasa server: K3s + KubeVirt VMs (declared in `kube-gitops`), Forgejo, Samba, ZFS |
+| `vaasanas` | x86_64 | server | Off, replaced by `kube`. Config kept: NFS server, Samba, ZFS |
 | `t480` | x86_64 | desktop | ThinkPad T480: Niri compositor, RTL-SDR (not in active use) |
 | `framework` | x86_64 | desktop | Framework 13 AMD: Niri, multiple VPNs, Docker, virt-manager, fingerprint |
 | `proxy-pi` | aarch64 | server | Raspberry Pi 4: AdGuard Home DNS, nginx reverse proxy for internal services |
@@ -152,7 +153,7 @@ Rotating the shared key means re-encrypting everything, and is not revocation: c
 Hosts update themselves (pull-based, modelled on nix-community/infra's
 `update.bash`). Manual deploys with `nixos-rebuild switch --flake .#<hostname>
 --target-host <user>@<host> --use-remote-sudo` (or `nh`) still work. deploy-rs
-has been removed. `t480` is manual-only.
+has been removed. `t480` and `vaasanas` are manual-only.
 
 1. **CI publishes**: after every host in `ci.yml` builds and is pushed to Attic,
    the `deploy` job commits `hosts.json` (`{ rev, hosts.<name> = toplevel store
@@ -165,12 +166,13 @@ has been removed. `t480` is manual-only.
 
 Servers switch live at night (`ankka` at 05:00, `nas` at 03:00, the rest at
 04:00). An update that changes the kernel or its modules (incl. nvidia/zfs) is
-handled per host by `onKernelChange`: `vaasanas`, `minecraft`, `proxy-pi` and
-`ankka` stage it with `nixos-rebuild boot` and reboot 5 minutes later. `nas`
-only stages it, and it applies at the next manual reboot (ZFS unlock is manual;
-a live switch breaks CUDA). Until then later updates on nas are staged too.
-`framework` always stages (`boot`), only on AC power, and catches up after
-sleep.
+handled per host by `onKernelChange`: `minecraft`, `proxy-pi` and `ankka` stage
+it with `nixos-rebuild boot` and reboot 5 minutes later. `nas` only stages it,
+and it applies at the next manual reboot (ZFS unlock is manual; a live switch
+breaks CUDA). Until then later updates on nas are staged too. `kube` switches
+live and keeps the old kernel until the next manual reboot, because a reboot
+restarts every VM. `framework` always stages (`boot`), only on AC power, and
+catches up after sleep.
 
 - **Rollback**: if the live switch fails (`switch-to-configuration` exits
   non-zero when any unit fails to start), the host switches back to the previous
@@ -192,7 +194,7 @@ sleep.
 
 ### CI/CD (GitHub Actions)
 
-- **`ci.yml`**: On every push, builds every auto-upgraded host (`ankka`, `proxy-pi` on `ubuntu-24.04-arm`; `nas`, `vaasanas`, `framework`, `minecraft` on `ubuntu-24.04`) and pushes them to the Attic binary cache (`cache.lajp.fi/ci`). On `main`, the `deploy` job then publishes them (see above). `t480` is not built.
+- **`ci.yml`**: On every push, builds every auto-upgraded host (`ankka`, `proxy-pi` on `ubuntu-24.04-arm`; `nas`, `kube`, `framework`, `minecraft` on `ubuntu-24.04`) and pushes them to the Attic binary cache (`cache.lajp.fi/ci`). On `main`, the `deploy` job then publishes them (see above). `t480` and `vaasanas` are not built.
 - **`update.yml`**: Saturdays 01:17 UTC, `nix flake update` (all inputs) is pushed to the `flake-update` branch and built by calling `ci.yml`. If every host builds, its `deploy` job fast-forwards `main` to the lock commit (no PR) and publishes it. If `main` moved in the meantime the fast-forward fails and the next week retries. The bot pushes to `main`, so run `jj git fetch` and rebase before pushing.
 
 ## Backups
@@ -224,5 +226,5 @@ sleep.
 - Kernel upgrade on nas requires reboot, otherwise CUDA in jellyfin fails. nas can't reboot unattended (manual ZFS unlock), so auto-upgrade only stages kernel changes there (`onKernelChange = "boot"`)
 - Secret management is done with agenix **rekey**, no `secrets.nix` like in plain agenix
 - nixarr uses a custom fork (`cross-seed-fix` branch) for cross-seed support
-- `t480` is not built in CI
+- `t480` and `vaasanas` are not built in CI
 - `monitoring-agent.nix` exists in services/ but is not imported — it's dead code. The active monitoring logic is in `prometheus.nix` (handles both central and agent modes via the `central` flag)

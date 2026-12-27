@@ -399,7 +399,7 @@ in
           external-endpoints =
             map (host: externalEndpoint "auto-upgrade" host "48h") [
               "nas"
-              "vaasanas"
+              "kube"
               "proxy-pi"
               "ankka"
               "minecraft"
