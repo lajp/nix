@@ -52,6 +52,9 @@
 
   services.tailscale.extraSetFlags = [ "--accept-dns=false" ];
 
+  # Would open the LVM volumes inside VM disks.
+  services.lvm.enable = false;
+
   # KubeVirt 1.9 supports at most Kubernetes 1.36.
   lajp.services.k3s.package = pkgs.k3s_1_36;
 
