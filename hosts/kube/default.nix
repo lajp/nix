@@ -68,5 +68,41 @@
     "--kube-apiserver-arg=oidc-username-prefix=forgejo:"
   ];
 
+  # The addresses are Services in kube-gitops (infrastructure/platform/kubevirt).
+  services.prometheus.scrapeConfigs = [
+    {
+      job_name = "kubevirt";
+      scheme = "https";
+      # Self-signed, and the traffic stays on this machine.
+      tls_config.insecure_skip_verify = true;
+      static_configs = [
+        {
+          targets = [
+            "10.43.0.20:443"
+            "10.43.0.21:443"
+          ];
+        }
+      ];
+      metric_relabel_configs = [
+        {
+          source_labels = [ "__name__" ];
+          regex = lib.concatStringsSep "|" [
+            "kubevirt_vm_info"
+            "kubevirt_vmi_cpu_usage_seconds_total"
+            "kubevirt_vmi_memory_(available|usable)_bytes"
+            "kubevirt_vmi_storage_(read|write)_traffic_bytes_total"
+            "kubevirt_vmi_network_(receive|transmit)_bytes_total"
+            "kubevirt_vmi_filesystem_(capacity|used)_bytes"
+          ];
+          action = "keep";
+        }
+        {
+          regex = "kubernetes_vmi_label_.*";
+          action = "labeldrop";
+        }
+      ];
+    }
+  ];
+
   users.users.petri.isNormalUser = true;
 }

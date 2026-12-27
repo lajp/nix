@@ -71,7 +71,7 @@ modules/system/                  NixOS modules (lajp.* options)
   dreamlauncher.nix              dream launcher
   common/                        base config (nix settings, user account, shell)
   services/                      45 service modules (see below)
-    dashboards/                  11 Grafana dashboard JSONs
+    dashboards/                  13 Grafana dashboard JSONs
   hardware/                      zfs, sound, bluetooth, rtl-sdr, backlight, memory
   gui/                           fonts, keyboard, theme (stylix), virt-manager
   virtualisation/                podman
@@ -91,7 +91,7 @@ ssh, jellyfin, jackett, prowlarr, transmission, cross-seed, tvheadend, threadfin
 
 ### Grafana Dashboards (`modules/system/services/dashboards/`)
 
-email, gpu, headscale, hedgedoc, nginx-analytics, nginx, nixos-nodes, smart, synapse, ups, zfs
+email, gpu, headscale, hedgedoc, kube-vms, nginx-analytics, nginx, nixos-nodes, screego, smart, synapse, ups, zfs
 
 ## Port Management
 
@@ -144,6 +144,7 @@ Rotating the shared key means re-encrypting everything, and is not revocation: c
 - **Grafana** on ankka with auto-provisioned dashboards from `services/dashboards/`
 - **Gatus** on ankka (`status.lajp.fi`) -- monitors 30+ endpoints with email alerting (via email-telegram bridge to Telegram)
 - Exporters: node, nginx, nginx-log, smartctl, zfs, nvidia-gpu, apcupsd, postfix, synapse, hedgedoc, headscale, exportarr (sonarr/radarr/prowlarr)
+- VMs on `kube`: the host scrapes KubeVirt (`hosts/kube`) through two fixed-address `Service`s declared in `kube-gitops`. Works without anything installed in the VM, except filesystem usage, which needs `qemu-guest-agent`.
 - rspamd metrics are scraped from rspamd's built-in `/metrics` endpoint (the `prometheus.exporters.rspamd` exporter was removed in 26.05). The dovecot exporter relied on dovecot's `old_stats` plugin, which dovecot 2.4 (26.05) removed, so it is currently dropped.
 
 ## Deployment

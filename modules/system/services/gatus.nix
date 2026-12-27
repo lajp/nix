@@ -371,6 +371,7 @@ in
             (prometheusCheck "paused VMs" ''kube_health_paused_vms{host="kube"} > 0'')
             (prometheusCheck "unschedulable pods" ''kube_health_unschedulable_pods{host="kube"} > 0'')
             (prometheusCheck "health data" ''absent(node_textfile_mtime_seconds{host="kube"}) or time() - node_textfile_mtime_seconds{host="kube"} > 900'')
+            (prometheusCheck "VMs not running" ''kubevirt_vm_info{host="kube",status!~"running|stopped|paused"} or absent(kubevirt_vm_info{host="kube"})'')
           ]
           ++ [
             {
