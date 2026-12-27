@@ -24,8 +24,6 @@
       ];
       kernelModules = [ ];
     };
-    kernelModules = [ "kvm-intel" ];
-    extraModulePackages = [ ];
 
     # disko configures boot.loader.grub.devices via the `EF02` partition.
     loader.grub.efiSupport = false;

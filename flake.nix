@@ -384,7 +384,7 @@
             services.prometheus = {
               enable = true;
               role = "minecraft";
-              location = "jmt";
+              location = "vaasa";
             };
             services.auto-upgrade = {
               enable = true;
