@@ -27,6 +27,14 @@ in
             nameservers.global = [
               "100.64.0.4"
             ];
+            # Public DNS has the LAN address.
+            extra_records = [
+              {
+                name = "git.vaasa.lajp.fi";
+                type = "A";
+                value = "100.64.0.11";
+              }
+            ];
           };
         };
       };
