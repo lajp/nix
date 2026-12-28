@@ -41,7 +41,15 @@
   };
 
   networking = {
-    useDHCP = lib.mkDefault true;
+    # VMs with `networkName: lan` in kube-gitops join this bridge.
+    bridges.br0.interfaces = [ "eno1" ];
+    # dhcpcd ignores bridges unless they are named.
+    useDHCP = false;
+    interfaces.br0 = {
+      useDHCP = true;
+      # The one of eno1. Otherwise it changes when VMs join, and the address with it.
+      macAddress = "ec:eb:b8:9a:c9:f4";
+    };
     # Same as vaasanas, or vaasapool is not imported.
     hostId = "57b42383";
     nameservers = [

@@ -135,6 +135,7 @@ Rotating the shared key means re-encrypting everything, and is not revocation: c
 - Known tailnet IPs: nas=`100.64.0.2`, proxy-pi=`100.64.0.3`, ankka=`100.64.0.4`
 - **CoreDNS** on ankka (`100.64.0.4:53`) -- Headscale configures this as the tailnet nameserver. Forwards sequentially: first to AdGuard Home, falls back to 1.1.1.1
 - **AdGuard Home** on proxy-pi (`100.64.0.3:53`) -- ad-blocking/filtering DNS, upstream to 1.1.1.1 and 8.8.8.8
+- **kube** is on the Vaasa LAN through the bridge `br0` (port `eno1`), which VMs can join (`networkName: lan` in `kube-gitops`). dhcpcd ignores bridges unless they are named, so `interfaces.br0.useDHCP` must stay on, or the server has no address
 - **Cloudflare DynDNS** on nas (jellyfin, jellyseerr, pilvi, cache) and vaasanas (mc.portfo.rs)
 - **nginx** reverse proxy on ankka (public `*.lajp.fi`), nas (DynDNS domains), and proxy-pi (internal `*.intra.lajp.fi`) with ACME/Let's Encrypt
 

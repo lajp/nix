@@ -21,7 +21,7 @@ graph TD
     end
 
     subgraph vaasa["Vaasa Network — 192.168.178.0/24"]
-        vaasanas["<b>vaasanas</b> (x86_64)<br/>Secondary Server"]
+        kube["<b>kube</b> (x86_64)<br/>VM Server"]
     end
 
     ankka ---|Public IP| internet
@@ -31,7 +31,7 @@ graph TD
     proxypi <-..->|Tailscale| ankka
     framework <-..->|Tailscale| ankka
     t480 <-..->|Tailscale| ankka
-    vaasanas <-..->|Tailscale| ankka
+    kube <-..->|Tailscale| ankka
 
     framework -.-|WireGuard VPN| vaasa
 ```
@@ -43,7 +43,7 @@ graph TD
 | **ankka** | Hetzner (Helsinki) | aarch64 | Server | Central control plane: Prometheus, Grafana, Headscale, mail, Matrix, HedgeDoc, Gatus, CoreDNS, website |
 | **nas** | Home | x86_64 | Server | HP Microserver (iLO at .38): Jellyfin, nixarr stack, Nextcloud, Syncthing, Samba, Attic cache, ZFS, NVIDIA GPU, UPS |
 | **proxy-pi** | Home | aarch64 | Server | Network edge: AdGuard Home DNS, nginx reverse proxy for internal services |
-| **vaasanas** | Vaasa | x86_64 | Server | Secondary storage: NFS server, Samba, ZFS |
+| **kube** | Vaasa | x86_64 | Server | K3s + KubeVirt VMs (declared in `kube-gitops`), Forgejo, Samba, ZFS. Replaced vaasanas and Proxmox |
 | **framework** | Mobile | x86_64 | Desktop | Daily driver: Framework 13 AMD, Niri compositor, multiple VPNs, Docker |
 | **t480** | Mobile | x86_64 | Desktop | Secondary laptop: ThinkPad T480, Niri compositor (not in active use) |
 
@@ -104,8 +104,9 @@ graph LR
         nginx_proxy["nginx Reverse Proxy<br/><i>*.intra.lajp.fi</i>"]
     end
 
-    subgraph vaasanas_svc["vaasanas — Secondary Storage"]
-        nfs_vaa["NFS Server<br/><i>exports to 192.168.178.0/24</i>"]
+    subgraph kube_svc["kube — VM Server"]
+        k3s_vaa["K3s + KubeVirt<br/><i>VMs in kube-gitops</i>"]
+        forgejo_vaa["Forgejo<br/><i>git.vaasa.lajp.fi</i>"]
         samba_vaa["Samba"]
     end
 ```
@@ -117,14 +118,14 @@ flowchart TD
     subgraph agents["Prometheus Agents (remote_write)"]
         nas_agent["<b>nas</b><br/>node, nginx, smartctl, zfs,<br/>nvidia-gpu, apcupsd"]
         proxypi_agent["<b>proxy-pi</b><br/>node, nginx"]
-        vaasanas_agent["<b>vaasanas</b><br/>node"]
+        kube_agent["<b>kube</b><br/>node, smartctl, zfs, KubeVirt"]
     end
 
     central["<b>Central Prometheus</b><br/>ankka:9090<br/>8GB retention"]
 
     nas_agent -->|remote_write<br/>100.64.0.4:9090| central
     proxypi_agent -->|remote_write| central
-    vaasanas_agent -->|remote_write| central
+    kube_agent -->|remote_write| central
 
     subgraph ankka_local["ankka Local Scrapes"]
         dovecot["dovecot"]
@@ -210,7 +211,7 @@ flowchart LR
 | `pilvi.lajp.fi` | Nextcloud |
 | `cache.lajp.fi` | Attic binary cache |
 
-### DynDNS Only (vaasanas)
+### DynDNS Only (minecraft)
 
 | Domain | Service |
 |--------|---------|
@@ -247,6 +248,6 @@ Accounts: one main account on lajp.fi, plus send-only accounts for alerts (monit
 | Segment | CIDR | Hosts | Notes |
 |---------|------|-------|-------|
 | Home LAN | 192.168.8.0/24 | nas, proxy-pi, framework, t480 | Router at .1, nas at .104 (Vaultwarden), nas iLO at .107  |
-| Vaasa LAN | 192.168.178.0/24 | vaasanas | Accessible from framework via WireGuard |
+| Vaasa LAN | 192.168.178.0/24 | kube, and VMs on its bridge `br0` | Router (FRITZ!Box) gives out the addresses, kube at .114. Accessible from framework via WireGuard |
 | Tailnet | 100.64.0.0/10 | All hosts | Managed by Headscale on ankka |
 | Hetzner Public | 37.27.191.46/32 | ankka | Public-facing services |
