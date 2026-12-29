@@ -31,6 +31,23 @@ let
     };
     containerLogMaxSize = "10Mi";
     containerLogMaxFiles = 3;
+    # virt-handler tells the guests to shut down, so it has to outlive the VMs.
+    # Its priority is below what `gracefulNodeShutdown` treats as critical.
+    shutdownGracePeriodByPodPriority = [
+      {
+        priority = 0;
+        shutdownGracePeriodSeconds = 210;
+      }
+      # virt-handler and the ZFS driver
+      {
+        priority = 900000000;
+        shutdownGracePeriodSeconds = 15;
+      }
+      {
+        priority = 2000000000;
+        shutdownGracePeriodSeconds = 15;
+      }
+    ];
   };
 in
 {
@@ -96,13 +113,6 @@ in
       enable = true;
       role = "server";
       inherit (cfg) package disable;
-
-      gracefulNodeShutdown = {
-        enable = true;
-        # Game servers save their world on shutdown.
-        shutdownGracePeriod = "195s";
-        shutdownGracePeriodCriticalPods = "15s";
-      };
 
       extraKubeletConfig = lib.recursiveUpdate defaultKubeletConfig cfg.extraKubeletConfig;
 
@@ -195,7 +205,8 @@ in
       };
     };
 
-    services.logind.settings.Login.InhibitDelayMaxSec = 195;
+    # The sum of shutdownGracePeriodByPodPriority.
+    services.logind.settings.Login.InhibitDelayMaxSec = 240;
 
     environment.variables.KUBECONFIG = "/etc/rancher/k3s/k3s.yaml";
     environment.systemPackages =
