@@ -10,7 +10,7 @@
 
 - **VM disks** are in `vaasapool/k8s`, named after their volume in Kubernetes (`pvc-...`). A restored disk looks like the VM lost power at that moment.
 - **Forgejo and the K3s database** are copied to `/var/backup` every night at 02:30, which is the dataset `vaasapool/backup`.
-- **Not backed up:** the Samba files on `vaasapool`, and the SSH host key of the server.
+- **Not backed up:** the Samba files on `vaasapool`, the SSH host key of the server, and everything about CI jobs: their disks (`vaasapool/ci`) and the images in Forgejo's registry.
 
 If one of the two SSDs dies, nothing has to be restored. Replace it and let the mirror rebuild.
 
@@ -122,6 +122,8 @@ When everything works, delete `/root/dump` and `/var/lib/forgejo.old`. They cont
    sudo zfs set mountpoint=/var/backup vaasapool/backup
    sudo zfs mount vaasapool/backup   # may say that it already is
    ```
+
+   For CI jobs, create `vaasapool/ci` and push the images again, once Forgejo is back: see "Set up the runners" in `CONTRIBUTING.md` of `kube-gitops`.
 
    This also brings back disks of VMs that were deleted earlier. The hourly copies to `nas` continue by themselves.
 

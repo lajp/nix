@@ -1,5 +1,10 @@
 # nas pulls these datasets (hosts/nas/backup.nix). Restoring: docs/KUBE-BACKUP.md
-{ config, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
 let
   # Mount point of vaasapool/backup
   dir = "/var/backup";
@@ -38,6 +43,9 @@ in
     # Older ones are in the snapshots.
     age = "2d";
   };
+  # CI images, which kube-gitops can rebuild.
+  systemd.services.forgejo-dump.serviceConfig.ExecStart =
+    lib.mkForce "${lib.getExe config.services.forgejo.package} dump --type zip --skip-package-data";
 
   systemd.services.k3s-backup = {
     description = "Copy the K3s database and token";
