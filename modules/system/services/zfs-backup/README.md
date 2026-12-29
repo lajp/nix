@@ -37,6 +37,8 @@ Two systemd timers manage backups:
 | `zfs-rclone-backup` | Daily at 00:05 (±5h jitter) | Incremental backup since last run |
 | `zfs-rclone-backup-full` | Quarterly (±6h jitter) | Full reseed: purges remote and uploads fresh |
 
+Only one of them runs at a time. If they overlap, the second waits for the first.
+
 Per dataset, the backup script:
 
 1. Finds the newest such snapshot of the dataset
@@ -56,13 +58,13 @@ simply re-run.
 
 ## Google Drive Upload Limit
 
-Google enforces a per-user upload cap of 750 GB/day (rolling 24h); once hit,
-all uploads fail with `403 userRateLimitExceeded` until 24h pass. A full
-backup whose on-disk stream is near that size will fail partway. The script
-detects this specific error and aborts immediately instead of exhausting its
-retry budget (a short retry can't clear a 24h block); the next day's run
-resumes from the last hold. Use `rclone about server-backup:` to check quota
-usage.
+Google enforces a per-user upload cap of 750 GB/day (rolling 24h). According to
+[Google](https://knowledge.workspace.google.com/admin/drive/storage-and-upload-limits-for-google-workspace),
+the file that crosses the limit still finishes, so one stream may be larger than
+that (up to 5 TB). New uploads then fail with `403 userRateLimitExceeded` until
+24h pass. The script detects this specific error and aborts immediately instead
+of exhausting its retry budget (a short retry can't clear a 24h block); the next
+runs upload the remaining datasets.
 
 ## Remote File Layout
 

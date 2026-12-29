@@ -17,6 +17,15 @@ let
     echo "ERROR : .test.zfs.part: Post request rcat error: googleapi: Error 403: User rate limit exceeded., userRateLimitExceeded" >&2
     exit 1
   '';
+
+  # Slow enough for two runs to overlap
+  slowRclone = pkgs.writeShellScript "rclone" ''
+    case "$*" in
+      rcat*/backups/*) touch /tmp/uploading-backups; sleep 6 ;;
+      rcat*/state/*) touch /tmp/uploading-state; sleep 3 ;;
+    esac
+    exec ${pkgs.rclone}/bin/rclone "$@"
+  '';
 in
 pkgs.testers.nixosTest {
   name = "zfs-backup";
@@ -212,5 +221,33 @@ pkgs.testers.nixosTest {
     )
     machine.succeed("test -s '/zfs-snapshots/testpool/critical/backups/zfs-auto-snap_2024-05-01.zfs'")
     machine.succeed("zfs holds -H testpool/critical/backups@zfs-auto-snap_2024-05-01 | grep -q rclone-backup")
+
+    # --- Test 8: nightly run and reseed at the same time ---
+    machine.succeed("mkdir -p /tmp/slowbin", "ln -sf ${slowRclone} /tmp/slowbin/rclone")
+    env = "PATH=/tmp/slowbin:$PATH POOL=testpool ROOTS=testpool/critical RCLONE_CONFIG=/tmp/rclone.conf"
+
+    def overlap(day, first, second, upload):
+        machine.succeed(
+            "rm -f /tmp/uploading-*",
+            *[f"zfs snapshot testpool/critical/{d}@zfs-auto-snap_{day}" for d in ["backups", "state"]],
+            f"systemd-run --unit=first --working-directory=/ --setenv=FULL={first} "
+            + " ".join(f"--setenv={e}" for e in env.split())
+            + " ${backupScript}",
+        )
+        machine.wait_for_file(f"/tmp/uploading-{upload}")
+        out = machine.succeed(f"cd / && FULL={second} {env} ${backupScript} 2>&1")
+        machine.wait_until_fails("systemctl is-active first")
+        machine.fail("systemctl is-failed first")
+        # Only a full stream can be received on its own
+        for d in ["backups", "state"]:
+            machine.succeed(
+                f"zfs recv -u testpool/check < /zfs-snapshots/testpool/critical/{d}/zfs-auto-snap_{day}.zfs",
+                "zfs destroy -r testpool/check",
+            )
+        return out
+
+    overlap("2024-06-01", first="", second="1", upload="state")
+    out = overlap("2024-07-01", first="1", second="", upload="backups")
+    assert "No new snapshots to back up" in out, f"uploaded twice: {out}"
   '';
 }

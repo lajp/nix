@@ -53,6 +53,7 @@ in
 
         path = with pkgs; [
           rclone
+          util-linux
           zfs
         ];
       };
@@ -73,6 +74,7 @@ in
 
         path = with pkgs; [
           rclone
+          util-linux
           zfs
         ];
       };

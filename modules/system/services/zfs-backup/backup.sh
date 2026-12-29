@@ -7,6 +7,10 @@ SNAPSHOTS='@(zfs-auto-snap|zrepl)_'     # made here, or pulled from kube
 RETRY_SLEEP="${RETRY_SLEEP:-300}"     # seconds between upload attempts
 UPLOAD_ATTEMPTS="${UPLOAD_ATTEMPTS:-10}"
 
+# A reseed during a nightly run could leave increments without their full copy.
+exec 9> /run/zfs-rclone-backup.lock
+flock 9
+
 # Full reseed: release every hold and wipe the remote, so the next run sends
 # full streams from scratch instead of incrementals.
 if [[ "${FULL:-}" == "1" ]]; then
