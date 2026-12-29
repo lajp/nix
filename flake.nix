@@ -387,9 +387,11 @@
               role = "minecraft";
               location = "vaasa";
             };
+            # New kernels are staged here and start when kube reboots at 04:00.
             services.auto-upgrade = {
               enable = true;
-              onKernelChange = "reboot";
+              dates = "03:30";
+              onKernelChange = "boot";
             };
           };
         };
@@ -512,8 +514,11 @@
               role = "kube";
               location = "vaasa";
             };
-            # New kernels wait for a manual reboot, which restarts every VM.
-            services.auto-upgrade.enable = true;
+            # A reboot restarts every VM.
+            services.auto-upgrade = {
+              enable = true;
+              onKernelChange = "reboot";
+            };
             hardware.zfs.enable = true;
             services.zrepl.enable = true;
             services.k3s = {

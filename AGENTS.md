@@ -38,7 +38,7 @@ Available hosts: `nas`, `vaasanas`, `t480`, `framework`, `proxy-pi`, `ankka`, `m
 | `framework` | x86_64 | desktop | Framework 13 AMD: Niri, multiple VPNs, Docker, virt-manager, fingerprint |
 | `proxy-pi` | aarch64 | server | Raspberry Pi 4: AdGuard Home DNS, nginx reverse proxy for internal services |
 | `ankka` | aarch64 | server | Hetzner VPS: Central Prometheus/Grafana, Headscale, mail server, Matrix, HedgeDoc, Gatus, CoreDNS, website |
-| `minecraft` | x86_64 | server | VM at JMT: Valheim dedicated server, DynDNS (mc.portfo.rs). Minecraft module is disabled but its config, data and account are kept |
+| `minecraft` | x86_64 | server | VM on `kube`: Valheim dedicated server, DynDNS (mc.portfo.rs). Minecraft module is disabled but its config, data and account are kept |
 
 Servers (`core.server = true`) have home-manager disabled. Desktops get full home-manager + GUI.
 
@@ -165,15 +165,16 @@ has been removed. `t480` and `vaasanas` are manual-only.
    substitutes the path with `nix-store -r` (never builds locally) and activates
    it with `nixos-rebuild --store-path --no-reexec`.
 
-Servers switch live at night (`ankka` at 05:00, `nas` at 03:00, the rest at
-04:00). An update that changes the kernel or its modules (incl. nvidia/zfs) is
-handled per host by `onKernelChange`: `minecraft`, `proxy-pi` and `ankka` stage
-it with `nixos-rebuild boot` and reboot 5 minutes later. `nas` only stages it,
-and it applies at the next manual reboot (ZFS unlock is manual; a live switch
-breaks CUDA). Until then later updates on nas are staged too. `kube` switches
-live and keeps the old kernel until the next manual reboot, because a reboot
-restarts every VM. `framework` always stages (`boot`), only on AC power, and
-catches up after sleep.
+Servers switch live at night (`nas` at 03:00, `minecraft` at 03:30, `ankka` at
+05:00, the rest at 04:00). An update that changes the kernel or its modules
+(incl. nvidia/zfs) is handled per host by `onKernelChange`: `kube`, `proxy-pi`
+and `ankka` stage it with `nixos-rebuild boot` and reboot 5 minutes later. `nas`
+only stages it, and it applies at the next manual reboot (ZFS unlock is manual;
+a live switch breaks CUDA). Until then later updates on nas are staged too. A
+reboot of `kube` restarts every VM (about 4 minutes). `minecraft` is one of
+them, so it only stages new kernels and starts them when `kube` reboots.
+`framework` always stages (`boot`), only on AC power, and catches up after
+sleep.
 
 - **Rollback**: if the live switch fails (`switch-to-configuration` exits
   non-zero when any unit fails to start), the host switches back to the previous
