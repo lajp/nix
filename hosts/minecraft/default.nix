@@ -31,6 +31,8 @@
 
   networking.useDHCP = lib.mkDefault true;
 
+  services.qemuGuest.enable = true;
+
   security.sudo.wheelNeedsPassword = false;
 
   # nix-minecraft only declares its service user while enabled, and NixOS removes
