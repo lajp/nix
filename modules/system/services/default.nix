@@ -37,6 +37,7 @@
     ./nginx.nix
     ./nginx2root-mitigation.nix
     ./zfs-backup
+    ./zrepl.nix
     ./vpn.nix
     ./adguardhome.nix
     ./coredns.nix

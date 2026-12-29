@@ -11,7 +11,7 @@ ever reaches rclone; unencrypted datasets are sent as-is.
 services.zfs-backup = {
   enable = true;
   pool = "naspool";
-  datasets = [ "naspool/critical" ];  # default: ${pool}/critical
+  datasets = [ "naspool/critical" "naspool/kube" ];  # default: ${pool}/critical
 };
 ```
 
@@ -20,10 +20,13 @@ set up with a valid rclone config containing the `server-backup` remote.
 
 ## What Gets Backed Up
 
-Every dataset below one of `datasets` that has `@zfs-auto-snap_*` snapshots. A
-dataset excluded from snapshotting via `com.sun:auto-snapshot=false` never
-appears. On nas this currently means `naspool/critical/backups` and
-`naspool/critical/state`.
+Every dataset below one of `datasets` that has `@zfs-auto-snap_*` or `@zrepl_*`
+snapshots. A dataset without either never appears. On nas this currently means:
+
+- `naspool/critical/backups` and `naspool/critical/state`
+- `naspool/kube`: the VM disks and services of `kube`, pulled by zrepl
+  (`hosts/nas/backup.nix`). A held snapshot can't be pruned by zrepl, so it keeps
+  hourly ones for 48 hours, longer than the time between two uploads.
 
 ## How It Works
 
@@ -36,7 +39,7 @@ Two systemd timers manage backups:
 
 Per dataset, the backup script:
 
-1. Finds the newest `@zfs-auto-snap_*` snapshot of the dataset
+1. Finds the newest such snapshot of the dataset
 2. Checks for a ZFS hold tagged `rclone-backup` to identify the last backed-up snapshot
 3. Sends an incremental stream (`zfs send -i -w`) if a previous backup exists,
    or a full stream on first run, **streaming straight to the remote** with

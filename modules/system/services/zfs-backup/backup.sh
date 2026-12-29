@@ -3,31 +3,32 @@ set -euo pipefail
 
 REMOTE="server-backup:zfs-snapshots/$POOL"
 TAG="rclone-backup"
+SNAPSHOTS='@(zfs-auto-snap|zrepl)_'     # made here, or pulled from kube
 RETRY_SLEEP="${RETRY_SLEEP:-300}"     # seconds between upload attempts
 UPLOAD_ATTEMPTS="${UPLOAD_ATTEMPTS:-10}"
 
 # Full reseed: release every hold and wipe the remote, so the next run sends
 # full streams from scratch instead of incrementals.
 if [[ "${FULL:-}" == "1" ]]; then
-  zfs list -H -t snapshot -o name | grep "^${POOL}.*@zfs-auto-snap_" \
+  zfs list -H -t snapshot -o name | grep -E "^${POOL}.*${SNAPSHOTS}" \
     | while IFS= read -r snap; do
         zfs release "${TAG}" "$snap" 2>/dev/null || true
       done
   rclone purge "$REMOTE" 2>/dev/null || true
 fi
 
-# Backup set: every dataset below one of $ROOTS that has auto-snapshots.
+# Backup set: every dataset below one of $ROOTS that has such snapshots.
 # Datasets excluded from snapshotting (com.sun:auto-snapshot=false) never appear.
 DATASETS=$(for root in $ROOTS; do
              zfs list -H -r -t snapshot -o name "$root" 2>/dev/null
            done \
-           | grep '@zfs-auto-snap_' | sed 's/@.*//' | sort -u)
+           | grep -E "$SNAPSHOTS" | sed 's/@.*//' | sort -u)
 
 BACKED_UP=0
 for DATASET in $DATASETS; do
   # Last successfully backed-up snapshot, marked by the hold
   LAST_HOLD=$(zfs list -H -t snapshot -o name -s creation "$DATASET" \
-    | grep '@zfs-auto-snap_' \
+    | grep -E "$SNAPSHOTS" \
     | while IFS= read -r snap; do
         if zfs holds -H "$snap" 2>/dev/null | grep -q "$TAG"; then
           echo "$snap"
@@ -36,7 +37,7 @@ for DATASET in $DATASETS; do
 
   # Newest auto snapshot of this dataset
   NEW_SNAP=$(zfs list -H -t snapshot -o name -s creation "$DATASET" \
-    | grep '@zfs-auto-snap_' | tail -1)
+    | grep -E "$SNAPSHOTS" | tail -1)
 
   if [[ -z "$NEW_SNAP" || "$NEW_SNAP" == "$LAST_HOLD" ]]; then
     echo "No new snapshots for $DATASET"

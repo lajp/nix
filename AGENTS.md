@@ -71,8 +71,8 @@ modules/system/                  NixOS modules (lajp.* options)
   rickroll.nix                   rickroll easter egg
   dreamlauncher.nix              dream launcher
   common/                        base config (nix settings, user account, shell)
-  services/                      45 service modules (see below)
-    dashboards/                  13 Grafana dashboard JSONs
+  services/                      46 service modules (see below)
+    dashboards/                  14 Grafana dashboard JSONs
   hardware/                      zfs, sound, bluetooth, rtl-sdr, backlight, memory
   gui/                           fonts, keyboard, theme (stylix), virt-manager
   virtualisation/                podman
@@ -88,11 +88,11 @@ modules/user/                    Home-manager modules (lajp.* options)
 
 ### Service Modules (`modules/system/services/`)
 
-ssh, jellyfin, jackett, prowlarr, transmission, cross-seed, tvheadend, threadfin, testaustime-backup, syncthing, samba, xserver, gpg, vaultwarden, restic, backup-notify, niri, website, sonarr, uptime-kuma, mailserver, dyndns, smartd, formicer-website, nixarr, gatus, headscale, hedgedoc, tailscale, nginx, zfs-backup, vpn, adguardhome, coredns, nextcloud, memegenerator, cheese, crabfit, yensid, prometheus, typst-collab, resource-limits, email-telegram-bridge, attic, auto-upgrade, matrix, minecraft, valheim
+ssh, jellyfin, jackett, prowlarr, transmission, cross-seed, tvheadend, threadfin, testaustime-backup, syncthing, samba, xserver, gpg, vaultwarden, restic, backup-notify, niri, website, sonarr, uptime-kuma, mailserver, dyndns, smartd, formicer-website, nixarr, gatus, headscale, hedgedoc, tailscale, nginx, zfs-backup, zrepl, vpn, adguardhome, coredns, nextcloud, memegenerator, cheese, crabfit, yensid, prometheus, typst-collab, resource-limits, email-telegram-bridge, attic, auto-upgrade, matrix, minecraft, valheim
 
 ### Grafana Dashboards (`modules/system/services/dashboards/`)
 
-email, gpu, headscale, hedgedoc, kube-vms, nginx-analytics, nginx, nixos-nodes, screego, smart, synapse, ups, zfs
+email, gpu, headscale, hedgedoc, kube-vms, nginx-analytics, nginx, nixos-nodes, screego, smart, synapse, ups, zfs, zrepl
 
 ## Port Management
 
@@ -132,7 +132,7 @@ Rotating the shared key means re-encrypting everything, and is not revocation: c
 ## Networking & DNS
 
 - **Headscale** on ankka manages the Tailscale mesh VPN (base domain: `tailnet.lajp.fi`)
-- Known tailnet IPs: nas=`100.64.0.2`, proxy-pi=`100.64.0.3`, ankka=`100.64.0.4`
+- Known tailnet IPs: nas=`100.64.0.2`, proxy-pi=`100.64.0.3`, ankka=`100.64.0.4`, kube=`100.64.0.11`
 - **CoreDNS** on ankka (`100.64.0.4:53`) -- Headscale configures this as the tailnet nameserver. Forwards sequentially: first to AdGuard Home, falls back to 1.1.1.1
 - **AdGuard Home** on proxy-pi (`100.64.0.3:53`) -- ad-blocking/filtering DNS, upstream to 1.1.1.1 and 8.8.8.8
 - **kube** is on the Vaasa LAN through the bridge `br0` (port `eno1`), which VMs can join (`networkName: lan` in `kube-gitops`). dhcpcd ignores bridges unless they are named, so `interfaces.br0.useDHCP` must stay on, or the server has no address
@@ -145,7 +145,7 @@ Rotating the shared key means re-encrypting everything, and is not revocation: c
 - **Agent-mode Prometheus** on nas, vaasanas, proxy-pi -- pushes metrics via `remote_write` to `100.64.0.4:9090` (framework and t480 do not run prometheus)
 - **Grafana** on ankka with auto-provisioned dashboards from `services/dashboards/`
 - **Gatus** on ankka (`status.lajp.fi`) -- monitors 30+ endpoints with email alerting (via email-telegram bridge to Telegram)
-- Exporters: node, nginx, nginx-log, smartctl, zfs, nvidia-gpu, apcupsd, postfix, synapse, hedgedoc, headscale, exportarr (sonarr/radarr/prowlarr)
+- Exporters: node, nginx, nginx-log, smartctl, zfs, nvidia-gpu, apcupsd, postfix, synapse, hedgedoc, headscale, exportarr (sonarr/radarr/prowlarr), zrepl
 - VMs on `kube`: the host scrapes KubeVirt (`hosts/kube`) through two fixed-address `Service`s declared in `kube-gitops`. Works without anything installed in the VM, except filesystem usage, which needs `qemu-guest-agent`.
 - rspamd metrics are scraped from rspamd's built-in `/metrics` endpoint (the `prometheus.exporters.rspamd` exporter was removed in 26.05). The dovecot exporter relied on dovecot's `old_stats` plugin, which dovecot 2.4 (26.05) removed, so it is currently dropped.
 
@@ -201,7 +201,8 @@ catches up after sleep.
 ## Backups
 
 - **Restic**: framework + t480 home dirs -> SFTP to nas (`/media/luukas/Backups/<hostname>`), daily with random 5h delay, retention: 24h/30d/4w/6m/3y
-- **ZFS**: nas pool snapshots -> Google Drive via rclone (daily incremental + quarterly full)
+- **kube -> nas**: zrepl. `kube` snapshots its VM disks (`vaasapool/k8s`) and `vaasapool/backup` hourly, `nas` pulls them into `naspool/kube` and prunes both sides (`hosts/kube/backup.nix`, `hosts/nas/backup.nix`). `vaasapool/backup` is mounted at `/var/backup` and gets nightly copies of Forgejo and the K3s database. The Samba files on `vaasapool` are not backed up. Restoring: [docs/KUBE-BACKUP.md](./docs/KUBE-BACKUP.md)
+- **ZFS**: `naspool/critical` and `naspool/kube` on nas -> Google Drive via rclone (daily incremental + quarterly full)
 - **Syncthing**: continuous sync on nas
 
 ## Key Flake Inputs

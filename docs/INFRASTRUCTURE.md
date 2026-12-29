@@ -116,9 +116,9 @@ graph LR
 ```mermaid
 flowchart TD
     subgraph agents["Prometheus Agents (remote_write)"]
-        nas_agent["<b>nas</b><br/>node, nginx, smartctl, zfs,<br/>nvidia-gpu, apcupsd"]
+        nas_agent["<b>nas</b><br/>node, nginx, smartctl, zfs,<br/>nvidia-gpu, apcupsd, zrepl"]
         proxypi_agent["<b>proxy-pi</b><br/>node, nginx"]
-        kube_agent["<b>kube</b><br/>node, smartctl, zfs, KubeVirt"]
+        kube_agent["<b>kube</b><br/>node, smartctl, zfs, zrepl, KubeVirt"]
     end
 
     central["<b>Central Prometheus</b><br/>ankka:9090<br/>8GB retention"]
@@ -140,7 +140,7 @@ flowchart TD
 
     ankka_local --> central
 
-    central --> grafana_dash["<b>Grafana</b><br/>11 Dashboards"]
+    central --> grafana_dash["<b>Grafana</b><br/>14 Dashboards"]
 
     gatus_mon["<b>Gatus</b><br/>status.lajp.fi<br/>30+ endpoint checks<br/><i>(independent, not fed by Prometheus)</i>"]
     gatus_mon -->|email alerts| telegram["Email-Telegram Bridge"]
@@ -161,6 +161,7 @@ flowchart TD
 | headscale | headscale metrics (ankka) |
 | hedgedoc | hedgedoc metrics (ankka) |
 | synapse | matrix synapse metrics (ankka) |
+| zrepl | zrepl metrics (nas, kube) |
 
 ## Backup Strategy
 
@@ -170,17 +171,20 @@ flowchart LR
     t480_bk["<b>t480</b><br/>/home/lajp"]
     nas_bk["<b>nas</b><br/>/media/luukas/Backups"]
     nas_zfs["<b>nas</b><br/>ZFS pool snapshots"]
+    kube_bk["<b>kube</b><br/>VM disks, Forgejo, K3s database"]
     gdrive["Google Drive"]
     syncthing_devices["Synced Devices"]
     nas_syncthing["<b>nas</b><br/>Syncthing"]
 
     framework_bk -->|"Restic / SFTP<br/>daily (random 5h delay)<br/>24h/30d/4w/6m/3y retention"| nas_bk
     t480_bk -->|"Restic / SFTP<br/>daily"| nas_bk
+    kube_bk -->|"zrepl, pulled by nas<br/>hourly<br/>48h/30d/6m retention"| nas_zfs
     nas_zfs -->|"rclone<br/>daily incremental<br/>quarterly full"| gdrive
     nas_syncthing <-->|"Syncthing<br/>continuous"| syncthing_devices
 ```
 
 - **Restic** backs up `/home/lajp` from desktops to nas via SFTP. Excludes `.cache`, databases, and large repos.
+- **zrepl** copies ZFS snapshots of `kube` to nas. `kube` has no access to nas, which does the pulling. See [KUBE-BACKUP.md](./KUBE-BACKUP.md).
 - **ZFS backup** sends incremental snapshots to Google Drive via rclone. Uses ZFS holds to track state.
 - **Syncthing** provides continuous file sync on nas.
 - **backup-notify** sets a failure wallpaper if restic backup fails (enabled on framework).

@@ -10,6 +10,7 @@
   imports = [
     inputs.disko.nixosModules.disko
     (modulesPath + "/installer/scan/not-detected.nix")
+    ./backup.nix
     ./disko.nix
   ];
 

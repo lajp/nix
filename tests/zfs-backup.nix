@@ -119,12 +119,34 @@ pkgs.testers.nixosTest {
     )
     machine.fail("test -e '/zfs-snapshots/testpool/other'")
 
+    # --- Test 4b: a VM disk pulled by zrepl, in a second root ---
+    machine.succeed(
+        "zfs create"
+        " -o encryption=aes-256-gcm"
+        " -o keyformat=raw"
+        " -o keylocation=file:///tmp/zfs-key"
+        " testpool/kube"
+    )
+    machine.succeed("zfs create -V 32M testpool/kube/disk")
+    disk = "/dev/zvol/testpool/kube/disk"
+    machine.wait_for_file(disk)
+    for day in ["01", "02"]:
+        machine.succeed(
+            f"dd if=/dev/urandom of={disk} bs=1M count=4 seek={int(day)} conv=fsync",
+            f"zfs snapshot testpool/kube/disk@zrepl_2024-02-{day}",
+            "cd / && POOL=testpool ROOTS='testpool/critical testpool/kube' RCLONE_CONFIG=/tmp/rclone.conf ${backupScript}",
+            f"test -s /zfs-snapshots/testpool/kube/disk/zrepl_2024-02-{day}.zfs",
+            f"zfs holds -H testpool/kube/disk@zrepl_2024-02-{day} | grep -q rclone-backup",
+        )
+    machine.fail("zfs holds -H testpool/kube/disk@zrepl_2024-02-01 | grep -q rclone-backup")
+    machine.succeed("test $(stat -c %s /zfs-snapshots/testpool/kube/disk/zrepl_2024-02-02.zfs) -lt 8000000")
+
     # --- Test 5: Full reseed (FULL=1) ---
     machine.succeed("echo 'even more data' >> /testpool/critical/backups/testfile")
     machine.succeed("zfs snapshot testpool/critical/backups@zfs-auto-snap_2024-03-01")
 
     machine.succeed(
-        "cd / && FULL=1 POOL=testpool ROOTS='testpool/critical' RCLONE_CONFIG=/tmp/rclone.conf ${backupScript}"
+        "cd / && FULL=1 POOL=testpool ROOTS='testpool/critical testpool/kube' RCLONE_CONFIG=/tmp/rclone.conf ${backupScript}"
     )
 
     # Verify old incremental files were cleaned up
@@ -137,6 +159,15 @@ pkgs.testers.nixosTest {
     # Verify hold is on the new snapshot only
     machine.succeed("zfs holds -H testpool/critical/backups@zfs-auto-snap_2024-03-01 | grep -q rclone-backup")
     machine.fail("zfs holds -H testpool/critical/backups@zfs-auto-snap_2024-01-02 | grep -q rclone-backup")
+
+    # The VM disk was sent in full again, and can be restored from that one file
+    machine.fail("test -e /zfs-snapshots/testpool/kube/disk/zrepl_2024-02-01.zfs")
+    machine.succeed(
+        "zfs recv testpool/restored < /zfs-snapshots/testpool/kube/disk/zrepl_2024-02-02.zfs",
+        "zfs load-key -L file:///tmp/zfs-key testpool/restored",
+    )
+    machine.wait_for_file("/dev/zvol/testpool/restored")
+    machine.succeed(f"cmp {disk} /dev/zvol/testpool/restored")
 
     # --- Test 6: failed run leaves no file and no hold; re-run succeeds ---
     machine.succeed("echo 'more data' >> /testpool/critical/backups/testfile")

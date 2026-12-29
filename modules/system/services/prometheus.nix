@@ -330,6 +330,16 @@ in
             }
           ];
         }
+      ]
+      ++ lib.optionals config.services.zrepl.enable [
+        {
+          job_name = "zrepl";
+          static_configs = [
+            {
+              targets = [ "127.0.0.1:${toString config.lajp.ports.zrepl-metrics}" ];
+            }
+          ];
+        }
       ];
 
       exporters = {
