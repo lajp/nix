@@ -118,7 +118,7 @@ flowchart TD
     subgraph agents["Prometheus Agents (remote_write)"]
         nas_agent["<b>nas</b><br/>node, nginx, smartctl, zfs,<br/>nvidia-gpu, apcupsd, zrepl"]
         proxypi_agent["<b>proxy-pi</b><br/>node, nginx"]
-        kube_agent["<b>kube</b><br/>node, smartctl, zfs, zrepl, KubeVirt"]
+        kube_agent["<b>kube</b><br/>node, smartctl, zfs, zrepl, KubeVirt, kube-state-metrics"]
     end
 
     central["<b>Central Prometheus</b><br/>ankka:9090<br/>8GB retention"]
@@ -140,7 +140,7 @@ flowchart TD
 
     ankka_local --> central
 
-    central --> grafana_dash["<b>Grafana</b><br/>14 Dashboards"]
+    central --> grafana_dash["<b>Grafana</b><br/>15 Dashboards"]
 
     gatus_mon["<b>Gatus</b><br/>status.lajp.fi<br/>30+ endpoint checks<br/><i>(independent, not fed by Prometheus)</i>"]
     gatus_mon -->|email alerts| telegram["Email-Telegram Bridge"]
@@ -162,6 +162,8 @@ flowchart TD
 | hedgedoc | hedgedoc metrics (ankka) |
 | synapse | matrix synapse metrics (ankka) |
 | zrepl | zrepl metrics (nas, kube) |
+| kube-cluster | kube-state-metrics, node_exporter, zfs, zrepl, KubeVirt (kube) |
+| kube-vms | KubeVirt (kube) |
 
 ## Backup Strategy
 

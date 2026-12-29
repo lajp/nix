@@ -111,6 +111,27 @@
         }
       ];
     }
+    {
+      # Address from monitoring/release.yaml in kube-gitops.
+      job_name = "kube-state-metrics";
+      static_configs = [ { targets = [ "10.43.0.22:8080" ]; } ];
+      metric_relabel_configs = [
+        {
+          source_labels = [ "__name__" ];
+          regex = lib.concatStringsSep "|" [
+            "gotk_resource_info"
+            "kube_node_status_(allocatable|condition)"
+            "kube_persistentvolumeclaim_info"
+            "kube_pod_created"
+            "kube_pod_status_(phase|ready)"
+            "kube_pod_container_resource_requests"
+            "kube_pod_container_status_restarts_total"
+            "kube_pod_(init_)?container_status_waiting_reason"
+          ];
+          action = "keep";
+        }
+      ];
+    }
   ];
 
   users.users.petri.isNormalUser = true;

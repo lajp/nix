@@ -72,7 +72,7 @@ modules/system/                  NixOS modules (lajp.* options)
   dreamlauncher.nix              dream launcher
   common/                        base config (nix settings, user account, shell)
   services/                      46 service modules (see below)
-    dashboards/                  14 Grafana dashboard JSONs
+    dashboards/                  15 Grafana dashboard JSONs
   hardware/                      zfs, sound, bluetooth, rtl-sdr, backlight, memory
   gui/                           fonts, keyboard, theme (stylix), virt-manager
   virtualisation/                podman
@@ -92,7 +92,7 @@ ssh, jellyfin, jackett, prowlarr, transmission, cross-seed, tvheadend, threadfin
 
 ### Grafana Dashboards (`modules/system/services/dashboards/`)
 
-email, gpu, headscale, hedgedoc, kube-vms, nginx-analytics, nginx, nixos-nodes, screego, smart, synapse, ups, zfs, zrepl
+email, gpu, headscale, hedgedoc, kube-cluster, kube-vms, nginx-analytics, nginx, nixos-nodes, screego, smart, synapse, ups, zfs, zrepl
 
 ## Port Management
 
@@ -146,6 +146,7 @@ Rotating the shared key means re-encrypting everything, and is not revocation: c
 - **Grafana** on ankka with auto-provisioned dashboards from `services/dashboards/`
 - **Gatus** on ankka (`status.lajp.fi`) -- monitors 30+ endpoints with email alerting (via email-telegram bridge to Telegram)
 - Exporters: node, nginx, nginx-log, smartctl, zfs, nvidia-gpu, apcupsd, postfix, synapse, hedgedoc, headscale, exportarr (sonarr/radarr/prowlarr), zrepl
+- Cluster state of `kube` (pods, requests, disks, Flux): the host scrapes kube-state-metrics, which `monitoring/` in `kube-gitops` deploys with a fixed address. Only the metrics listed in `hosts/kube` are kept, so a new panel may need its metric added there. Actual CPU and memory use per pod is not collected.
 - VMs on `kube`: the host scrapes KubeVirt (`hosts/kube`) through two fixed-address `Service`s declared in `kube-gitops`. Works without anything installed in the VM, except filesystem usage, which needs `qemu-guest-agent`.
 - rspamd metrics are scraped from rspamd's built-in `/metrics` endpoint (the `prometheus.exporters.rspamd` exporter was removed in 26.05). The dovecot exporter relied on dovecot's `old_stats` plugin, which dovecot 2.4 (26.05) removed, so it is currently dropped.
 
