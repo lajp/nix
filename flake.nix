@@ -173,6 +173,10 @@
             services.zfs-backup = {
               enable = true;
               pool = "naspool";
+              datasets = [
+                "naspool/critical"
+                "naspool/kube"
+              ];
             };
             services.zrepl.enable = true;
             services.prometheus.enable = true;

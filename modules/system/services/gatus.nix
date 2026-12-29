@@ -372,6 +372,8 @@ in
             (prometheusCheck "unschedulable pods" ''kube_health_unschedulable_pods{host="kube"} > 0'')
             (prometheusCheck "health data" ''absent(node_textfile_mtime_seconds{host="kube"}) or time() - node_textfile_mtime_seconds{host="kube"} > 900'')
             (prometheusCheck "VMs not running" ''kubevirt_vm_info{host="kube",status!~"running|stopped|paused"} or absent(kubevirt_vm_info{host="kube"})'')
+            (prometheusCheck "backup to nas" ''absent_over_time(zrepl_replication_last_successful{host="nas"}[1d]) or time() - max_over_time(zrepl_replication_last_successful{host="nas"}[3d]) > 86400'')
+            (prometheusCheck "backup jobs" ''node_systemd_unit_state{host=~"kube|nas",name=~"(forgejo-dump|k3s-backup|zfs-rclone-backup.*)[.]service",state="failed"} == 1'')
           ]
           ++ [
             {
