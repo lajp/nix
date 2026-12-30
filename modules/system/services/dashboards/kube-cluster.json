@@ -1038,7 +1038,7 @@
       },
       "targets": [
         {
-          "expr": "sum by (persistentvolumeclaim) (label_replace(zfs_dataset_used_bytes{host=\"kube\",type=\"volume\"}, \"volumename\", \"$1\", \"name\", \".*/(pvc-.+)\") * on (volumename) group_left (persistentvolumeclaim) max by (volumename, persistentvolumeclaim) (kube_persistentvolumeclaim_info{host=\"kube\"}))",
+          "expr": "sum by (persistentvolumeclaim) (label_replace(zfs_dataset_used_bytes{host=\"kube\",type=\"volume\"}, \"volumename\", \"$1\", \"name\", \".*/(pvc-.+)\") * on (volumename) group_left (persistentvolumeclaim) topk by (volumename) (1, kube_persistentvolumeclaim_info{host=\"kube\",volumename!=\"\"}))",
           "refId": "A",
           "legendFormat": "{{persistentvolumeclaim}}",
           "datasource": {
